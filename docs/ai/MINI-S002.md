@@ -18,3 +18,9 @@ Java 23.0.2 可用，但 Kotlin CLI 未安裝，Compose／Ktor 尚未驗證；�
 
 ## 選型決策
 尚未核准框架。不得把 Laravel Go／Rust 名稱當成已確認的框架；需要可追溯的官方來源、授權、版本、相容性與實作比較後再決定。Rust／Kotlin 工具鏈不足時不宣稱其生態系驗收通過。
+
+## 主要框架指定後接續
+使用 Ktor 官方 CLI 0.5.3 與官方 Project Generator 產生 backend；產生器原預設 3.6.1，本輪依官方最新穩定發布更新為 3.6.2。
+Gradle test build 通過，1 項 HTTP feature 測試與可執行 JAR 已產生；指定 8013 埠啟動後 / HTTP 200。原 8080 埠被其他服務使用，未終止該服務。
+Jetpack Compose Android、資料庫與 Migration、容器映像仍待驗證，不把 JVM 後端成功等同 Android App 完成。
+版本、官方來源與初始化限制見 ../adr/framework-initialization.md。
