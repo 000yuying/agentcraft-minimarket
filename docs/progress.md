@@ -15,3 +15,6 @@ Java 23.0.2 可用，但 Kotlin CLI 未安裝，Compose／Ktor 尚未驗證；�
 Ktor 3.6.2、Kotlin 2.4.20、Gradle 9.5.1、JVM 21 工具鏈。Gradle test build 通過，1 項 HTTP feature 測試與可執行 JAR 已產生；指定 8013 埠啟動後 / HTTP 200。原 8080 埠被其他服務使用，未終止該服務。
 Jetpack Compose Android、資料庫與 Migration、容器映像仍待驗證，不把 JVM 後端成功等同 Android App 完成。
 詳細決策與限制見 [框架初始化 ADR](adr/framework-initialization.md)。先前待選型內容保留作歷史，本次指定已生效。
+
+## STD-S004：共用品質規範引用
+新增 0.2.0 待審快照、版本鎖、Agent 閱讀入口與規範一致性 CI。保留原有試作及 Git 歷史，不把引用文件等同產品架構完成；本專案尚未導入的架構／靜態／覆蓋率檢查仍標為未執行。
