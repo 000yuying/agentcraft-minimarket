@@ -10,3 +10,5 @@ Commit 標題包含實際任務編號；新任務先登記唯一編號。人工�
 執行 node scripts/check-standard.mjs 與 node workspace-packages/engineering-standard/scripts/check.mjs 核對引用；這只驗證規範一致，不代表本專案已通過全部架構或靜態分析。
 
 MiniMarket 最新正式後端為 server/ 的 Spring Boot，backend/ 是保留的 Ktor 試作；以 MINI-S003 與 docs/adr/spring-boot.md 為準。Android 僅採 Jetpack Compose，不導入 KMP。
+
+跨專案任務、里程碑與資料權威依本 Repo 快照 docs/quality/portfolio-management.md；採 L0／L1／L2 閱讀，先取得本次任務所需資訊，不載入整個工作空間。
