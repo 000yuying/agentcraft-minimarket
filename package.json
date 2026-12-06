@@ -1,0 +1,14 @@
+{
+  "name": "agentcraft-minimarket",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:store": "node scripts/dev-store.mjs",
+    "test:orders": "node scripts/test-orders.mjs",
+    "test:browser": "node scripts/test-store-browser.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

@@ -1,0 +1,57 @@
+package tw.agentcraft.minimarket.orders
+
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import tw.agentcraft.minimarket.cart.domain.*
+import java.util.UUID
+import java.math.BigDecimal
+
+class OrderConflict(message: String) : RuntimeException(message)
+class OrderMissing : RuntimeException("訂單不存在")
+data class CartRequest(val lines: List<CartLine>)
+data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal)
+
+@Service
+class OrderService(private val jdbc: JdbcTemplate) {
+    fun products(): List<CatalogProduct> = jdbc.query("SELECT id,name,unit_price,stock FROM products ORDER BY id") { rs, _ ->
+        CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"))
+    }
+    fun quote(request: CartRequest): CartQuote = quoteCart(request.lines, products())
+
+    @Transactional
+    fun create(key: UUID, request: CartRequest): GuestOrder {
+        require(request.lines.isNotEmpty() && request.lines.size <= 100) { "購物車須有 1 至 100 種商品" }
+        require(request.lines.map { it.productId }.toSet().size == request.lines.size) { "商品識別不得重複" }
+        require(request.lines.all { it.productId > 0 && it.quantity > 0 }) { "商品識別及數量必須大於零" }
+        val fingerprint = request.lines.sortedBy { it.productId }.joinToString(",") { "${it.productId}:${it.quantity}" }
+        // PostgreSQL transaction advisory lock serializes same-key retries, including before the row exists.
+        jdbc.queryForList("SELECT pg_advisory_xact_lock(?)", key.mostSignificantBits xor key.leastSignificantBits)
+        val previous = jdbc.queryForList("SELECT id,fingerprint FROM guest_orders WHERE request_key=?", key).firstOrNull()
+        if (previous != null) {
+            if (previous["fingerprint"] != fingerprint) throw OrderConflict("同一重送識別不可使用不同購物車")
+            return get(previous["id"] as UUID)
+        }
+        val ids = request.lines.map { it.productId }.sorted()
+        val catalog = jdbc.query("SELECT id,name,unit_price,stock FROM products WHERE id IN (${ids.joinToString(",") { "?" }}) ORDER BY id FOR UPDATE", { rs, _ ->
+            CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"))
+        }, *ids.toTypedArray())
+        if (request.lines.any { line -> catalog.any { it.id == line.productId && it.stock < line.quantity } }) throw OrderConflict("商品庫存不足，請重新報價")
+        val quote = quoteCart(request.lines, catalog)
+        val id = UUID.randomUUID()
+        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,?)", id, key, fingerprint, quote.total)
+        quote.lines.forEach { line ->
+            check(jdbc.update("UPDATE products SET stock=stock-? WHERE id=? AND stock>=?", line.quantity, line.productId, line.quantity) == 1)
+            jdbc.update("INSERT INTO guest_order_lines(order_id,product_id,name,unit_price,quantity,subtotal) VALUES (?,?,?,?,?,?)", id, line.productId, line.name, line.unitPrice, line.quantity, line.subtotal)
+        }
+        return GuestOrder(id, quote.lines, quote.total)
+    }
+
+    fun get(id: UUID): GuestOrder {
+        val total = jdbc.query("SELECT total FROM guest_orders WHERE id=?", { rs, _ -> rs.getBigDecimal("total") }, id).firstOrNull() ?: throw OrderMissing()
+        val lines = jdbc.query("SELECT product_id,name,unit_price,quantity,subtotal FROM guest_order_lines WHERE order_id=? ORDER BY product_id", { rs, _ ->
+            QuotedLine(rs.getLong("product_id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("quantity"), rs.getBigDecimal("subtotal"))
+        }, id)
+        return GuestOrder(id, lines, total)
+    }
+}

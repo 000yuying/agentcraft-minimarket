@@ -1,0 +1,15 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/api/cart/quote'
+order: 2000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {"lines":[{"productId":{{product_id}},"quantity":1}]}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('權威報價成功', () => pm.response.to.have.status(200));
+      pm.test('包含總額', () => pm.expect(pm.response.json()).to.have.property('total'));

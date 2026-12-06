@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/api/products'
+order: 1000
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('可讀取商品', () => pm.response.to.have.status(200));
+      pm.test('商品為陣列', () => pm.expect(pm.response.json()).to.be.an('array'));

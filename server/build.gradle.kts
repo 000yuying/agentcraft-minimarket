@@ -55,6 +55,7 @@ tasks.withType<Test> {
 	useJUnitPlatform {
         if (project.hasProperty("unitOnly")) excludeTags("integration")
     }
+    if (project.hasProperty("externalDatabase")) exclude("**/MiniMarketApplicationTests.class")
     timeout.set(Duration.ofMinutes(4))
 }
 

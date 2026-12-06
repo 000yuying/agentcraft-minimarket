@@ -1,0 +1,7 @@
+$kind: collection
+name: MiniMarket 訪客訂單驗證
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8024'
+  - key: product_id
+    value: '1'
