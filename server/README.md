@@ -50,4 +50,4 @@ V4 新增分類、插圖 slug 及訂單狀態，既有資料預設其他分類�
 
 保存請求：`postman collection lint postman/collections/guest-checkout`；預覽啟動後可跑 `postman collection run postman/collections/guest-checkout --env-var product_id=60001`。本輪僅 lint 通過，未執行 HTTP。
 
-本輪 Gradle 先遭鎖檔權限拒絕，改用可寫離線快取後遭 Socket 權限拒絕，未完成正式 build；另以鎖檔依賴直接編譯全部 Kotlin 原始碼並執行 25 項不含整合的 JUnit 測試，全部通過。資料庫、瀏覽器、Docker 與人工驗收均未跑；舊任務的通過紀錄不代表本版本通過。完整變更與結果見 [MINI-S006](../docs/ai/MINI-S006.md)。
+2026-12-08 已在本機實跑：完整 Gradle test build、`npm run test:orders`（39 項）、預覽 seed、`npm run test:browser` 與後台瀏覽器測試全部通過；axe 未執行，人工驗收待本人確認。完整變更與結果見 [MINI-S006](../docs/ai/MINI-S006.md)。
