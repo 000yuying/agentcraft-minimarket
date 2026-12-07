@@ -58,8 +58,8 @@ td form{margin:0}
 .unit{display:none}
 .btn-sm{font-size:var(--ac-f13)}
 .empty{padding:var(--ac-s8);text-align:center;color:var(--ac-muted)}
-.thumbnail{width:var(--ac-thumb);height:var(--ac-thumb);border-radius:var(--ac-r2);background:var(--ac-art-bg);display:flex;align-items:center;justify-content:center}
-.thumbnail img{width:80%;height:80%}
+.thumbnail{width:var(--ac-thumb);height:var(--ac-thumb);overflow:hidden;border-radius:var(--ac-r2);background:var(--ac-art-bg);display:flex;align-items:center;justify-content:center;color:var(--ac-muted)}
+.thumbnail img{width:100%;height:100%;object-fit:cover;display:block}
 .stock-form{display:flex;align-items:center;gap:var(--ac-s2)}
 .stock-form .input{width:var(--ac-input)}
 .admin-footer{color:var(--ac-muted);font-size:var(--ac-f14)}

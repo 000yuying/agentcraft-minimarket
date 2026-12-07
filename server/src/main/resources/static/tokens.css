@@ -11,7 +11,7 @@
  --ac-s1:4px; --ac-s2:8px; --ac-s3:12px; --ac-s4:16px; --ac-s5:20px; --ac-s6:24px; --ac-s7:28px; --ac-s8:32px; --ac-s12:48px; --ac-s16:64px;
  --ac-r1:4px; --ac-r2:8px; --ac-r3:12px; --ac-r4:16px; --ac-pill:999px; --ac-line:1px; --ac-focus-width:2px; --ac-target:44px;
  --ac-shadow1:0 2px 8px #0000000d; --ac-shadow2:0 8px 32px #00000026;
- --ac-sidebar:220px; --ac-rail:72px; --ac-drawer:420px; --ac-content:1440px; --ac-login:440px; --ac-art:120px; --ac-art-img:84px; --ac-hero-art:150px; --ac-hero-h:180px; --ac-thumb:48px; --ac-input:112px; --ac-chart-h:180px; --ac-table-min:600px; --ac-chart-min:560px; --ac-search-basis:360px; --ac-card-min:200px;
+ --ac-sidebar:220px; --ac-rail:72px; --ac-drawer:420px; --ac-content:1440px; --ac-login:440px; --ac-hero-art:150px; --ac-hero-h:180px; --ac-thumb:48px; --ac-input:112px; --ac-chart-h:180px; --ac-table-min:600px; --ac-chart-min:560px; --ac-search-basis:360px; --ac-card-min:200px;
  --ac-mobile:640px; --ac-tablet:1024px; --ac-backdrop:#00000066;
 }
 @media(prefers-color-scheme:dark) { :root {

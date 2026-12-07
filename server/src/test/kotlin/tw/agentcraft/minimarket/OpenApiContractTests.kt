@@ -74,13 +74,13 @@ class OpenApiContractTests {
     @org.springframework.security.test.context.support.WithMockUser
     fun `商品及建立查詢訂單 JSON 包含新增契約欄位`() {
         val mapper = JsonMapper.builder().build()
-        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "烏龍茶包", java.math.BigDecimal("120"), 10, "茶葉", "oolong")
+        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "烏龍茶包", java.math.BigDecimal("120"), 10, "茶葉", "/products/oolong.webp")
         org.mockito.Mockito.`when`(orders.products()).thenReturn(listOf(product))
         val catalog = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")).andReturn().response
         kotlin.test.assertEquals(200, catalog.status)
         val item = mapper.readTree(catalog.contentAsString).get(0)
         kotlin.test.assertEquals("茶葉", item.path("category").asString())
-        kotlin.test.assertEquals("oolong", item.path("illustration").asString())
+        kotlin.test.assertEquals("/products/oolong.webp", item.path("illustration").asString())
 
         val id = java.util.UUID.randomUUID()
         val key = java.util.UUID.randomUUID()

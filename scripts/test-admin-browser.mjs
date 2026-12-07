@@ -13,6 +13,9 @@ try {
  await page.getByRole('link',{name:'訂單',exact:true}).click();
  await page.locator(`[title="${order}"]`).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.getByRole('link',{name:'商品庫存',exact:true}).click();
+ await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll('.thumbnail img')];return imgs.length>0&&imgs.every(img=>img.complete&&img.naturalWidth>0);});
+ console.log('後台商品庫存照片縮圖載入：通過');
  console.log('後台登入與指定訂單可見：通過');
 } catch {
  console.error('後台瀏覽器驗證失敗，請確認服務、登入資料與預期訂單；為保護密碼不輸出操作追蹤。');

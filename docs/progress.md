@@ -52,7 +52,7 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 
 ## MINI-S006 介面改版（2026-12-07）
 
-在 feat/MINI-S006-ui-redesign 改寫購物頁、登入與後台，新增 tokens 深色模式、24 張 SVG、V4 分類／插圖／訂單狀態、店長依序推進狀態、6 分類 24 商品／40 訂單 seed 與 Playwright 驗證腳本。API／OpenAPI 及資料庫整合測試同步更新；未 commit、push、合併或發布。
+在 feat/MINI-S006-ui-redesign 改寫購物頁、登入與後台，新增 tokens 深色模式、24 張商品圖（2026-12-08 由 SVG 改為 Unsplash 實拍照片，見 docs/photo-credits.md）、V4 分類／插圖／訂單狀態、店長依序推進狀態、6 分類 24 商品／40 訂單 seed 與 Playwright 驗證腳本。API／OpenAPI 及資料庫整合測試同步更新；未 commit、push、合併或發布。
 
 兩項工程規範、JavaScript 語法、Postman 集合 lint、seed SQL／SVG 靜態驗證及差異格式檢查通過。指定 Gradle 指令因沙箱鎖檔／Socket 限制未進入編譯；不宣稱 Gradle build 通過；另以離線 Kotlin 編譯器及鎖檔依賴直接編譯全部主程式／測試，25 項不含整合的 JUnit 測試全部通過（含路由及 JSON 新欄位契約）。真實 DB、瀏覽器、截圖、無障礙與人工驗收仍待技術負責人於沙箱外執行。Portal 全域進度因只允許修改本 worktree 未同步，交接時請人工同步。詳見 [任務紀錄](ai/MINI-S006.md)。
 

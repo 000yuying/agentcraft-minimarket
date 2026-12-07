@@ -39,9 +39,9 @@
 
 斷點 640／1024px；原生媒體條件無法使用 var()，僅在媒體條件重述數值。
 
-## 插圖規則
+## 商品照片規則
 
-24 張本地 SVG 使用透明背景及 `viewBox="0 0 120 120"`；底部橢圓陰影、物件兩個明暗階及左側半透明白色亮邊。茶罐、茶包盒、濾掛包、咖啡袋、餅乾、飲料瓶、鋁罐、調味罐、衛生紙、洗碗精等依品項使用不同輪廓與配色。插圖底色使用 `--ac-art-bg` token。檔名與 seed 的 illustration slug 相同；購物頁插圖統一空 alt，缺檔為中性占位，後台縮圖使用空 alt 的 img。
+商品圖使用 24 張 Unsplash 實拍照片，放在 `server/src/main/resources/static/products/`，統一 600×600 WebP（品質 78，單張 8–60KB）。所有位置（購物頁商品卡、主打橫幅、購物車、訂單明細、後台商品庫存）都用正方形容器加 `object-fit: cover` 裁切，容器底色使用 `--ac-art-bg` token，深淺色模式共用。資料庫 `illustration` 欄位存完整路徑（如 `/products/oolong.webp`），前端與後台只接受符合 `/products/<slug>.webp` 的值；購物頁圖片統一空 alt（品名已在旁），載入失敗改為中性占位。攝影者與授權見 [商品照片授權](../photo-credits.md)。
 
 ## 驗收
 

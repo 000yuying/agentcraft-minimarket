@@ -217,6 +217,10 @@
             "type": [
               "string",
               "null"
+            ],
+            "description": "商品照片的站內靜態路徑，例如 /products/oolong.webp；沒有照片時為 null。欄位名稱沿用 V4 以維持相容。",
+            "examples": [
+              "/products/oolong.webp"
             ]
           }
         }

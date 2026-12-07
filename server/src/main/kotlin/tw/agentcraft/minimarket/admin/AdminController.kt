@@ -168,12 +168,12 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
     fun products(request: HttpServletRequest): String {
         val manager = request.isUserInRole("MANAGER")
         val rows = orders.products().joinToString("") {
-            val image = it.illustration?.takeIf { slug -> slug.matches(Regex("[a-z0-9-]+")) }?.let { slug -> "<span class=thumbnail><img src='/illustrations/$slug.svg' alt=''></span>" } ?: "<span class=thumbnail aria-hidden=true>□</span>"
+            val image = it.illustration?.takeIf { path -> path.matches(Regex("/products/[a-z0-9-]+\\.webp")) }?.let { path -> "<span class=thumbnail><img src='$path' alt='' loading=lazy width=600 height=600></span>" } ?: "<span class=thumbnail aria-hidden=true>□</span>"
             val tag = when { it.stock == 0 -> "<span class='tag tag-danger'>售完</span>"; it.stock <= 5 -> "<span class='tag tag-warning'>剩 ${it.stock}</span>"; else -> "<span class='tag tag-success'>充足</span>" }
             "<tr><td>$image</td><td>${escape(it.name)}</td><td>${escape(it.category)}</td><td class='num right'>${money(it.unitPrice)}</td><td class='num right'>${it.stock}</td><td>$tag</td>" +
                 (if(manager) "<td><form class=stock-form method=post action=/admin/stock>${csrf(request)}<input type=hidden name=productId value='${it.id}'><input class=input aria-label='${escape(it.name)}新庫存' type=number name=stock min=0 max=2147483647 required value='${it.stock}'><button class='btn btn-sm'>調整庫存</button></form></td>" else "") + "</tr>"
         }
-        return shell(request, "products", "商品庫存", "", "<section class='card table-card'><div class=table-scroll><table><thead><tr><th><span class=sr-only>插圖</span></th><th>品名</th><th>分類</th><th class=right>單價</th><th class=right>庫存</th><th>庫存狀態</th>${if(manager) "<th>店長操作</th>" else ""}</tr></thead><tbody>$rows</tbody></table></div></section>")
+        return shell(request, "products", "商品庫存", "", "<section class='card table-card'><div class=table-scroll><table><thead><tr><th><span class=sr-only>商品照片</span></th><th>品名</th><th>分類</th><th class=right>單價</th><th class=right>庫存</th><th>庫存狀態</th>${if(manager) "<th>店長操作</th>" else ""}</tr></thead><tbody>$rows</tbody></table></div></section>")
     }
 
     @PostMapping("/admin/orders/{id}/status")

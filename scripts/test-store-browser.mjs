@@ -9,6 +9,11 @@ try {
   const products=await (await page.request.get(new URL('/api/products',base).href)).json();
   const product=products.find(p=>p.stock>=4);
   assert.ok(product,'需要至少一項庫存充足的商品，請先 seed');
+  // 商品照片：視窗內的商品卡圖片（lazy 載入）都要載入成功，且維持正方形。
+  const visible=()=>[...document.querySelectorAll('#products .art img')].filter(img=>img.getBoundingClientRect().top<innerHeight);
+  await page.waitForFunction(`(${visible})().length>0&&(${visible})().every(img=>img.complete)`);
+  const photos=await page.$$eval('#products .art img',imgs=>imgs.filter(img=>img.getBoundingClientRect().top<innerHeight).map(img=>({ok:img.naturalWidth>0,src:img.getAttribute('src'),w:img.getBoundingClientRect().width,h:img.getBoundingClientRect().height})));
+  for(const photo of photos){assert.ok(photo.ok,`商品照片載入失敗：${photo.src}`);assert.match(photo.src,/^\/products\/[a-z0-9-]+\.webp$/);assert.ok(Math.abs(photo.w-photo.h)<=1,'商品照片需為正方形');}
   await page.getByRole('button',{name:product.category,exact:true}).click();
   const add=page.getByRole('button',{name:`將${product.name}加入購物車`,exact:true});
   await add.click();

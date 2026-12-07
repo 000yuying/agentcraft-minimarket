@@ -155,3 +155,36 @@ Portal workspace-management 位於本 worktree 外，本次依「只修改此 wo
 
 - axe 自動無障礙檢查未執行；鍵盤只抽查 Tab 焦點順序與抽屜／對話框的 Esc 關閉。
 - 人工驗收與合併仍待本人確認。
+
+## 第三輪：商品插圖改為實拍照片（2026-12-08）
+
+本人已核准「全換」。24 張扁平 SVG 全部改為 Unsplash 實拍照片，舊 SVG 已刪除。
+
+### 做了什麼
+
+- 照片：原始 800×800 JPEG 以 cwebp 縮為 600×600 WebP（品質 78、移除中繼資料），放在 `server/src/main/resources/static/products/<slug>.webp`，單張 8–60KB、共約 560KB。攝影者與 Unsplash 頁面列在 [docs/photo-credits.md](../photo-credits.md)。
+- 資料：新增 `V5__product_photos.sql`，把既有 `illustration` slug 改寫為 `/products/<slug>.webp`（沒有 slug 的商品維持 null）；不改舊 Migration。`seed-demo.mjs` 直接寫入照片路徑。API 欄位名稱沿用 `illustration`，OpenAPI 補上說明與範例。
+- 畫面：store.js 與 AdminController 只接受符合 `/products/<slug>.webp` 的路徑；購物頁商品卡、主打橫幅、購物車、訂單明細（新增縮圖）與後台商品庫存縮圖都改為正方形容器加 `object-fit: cover`。移除不再使用的 `--ac-art`、`--ac-art-img` token 與手機版商品圖高度覆寫。StoreSecurity 開放 `/products/**`，移除 `/illustrations/**`。
+- 測試：OpenApiContractTests 改驗證照片路徑；Migration 成功筆數 4 → 5；`test-store-browser.mjs` 檢查視窗內商品照片載入成功且為正方形；`test-admin-browser.mjs` 檢查後台商品庫存縮圖載入成功。
+- 文件：README、server/README、docs/design/brand.md（改為「商品照片規則」）、docs/progress.md、CHANGELOG。
+
+### 驗收證據（本機實跑）
+
+| 項目 | 結果 |
+| --- | --- |
+| `./server/gradlew -p server --offline test bootJar build --no-daemon`（Java 21、含 Testcontainers） | 通過；41 項，14 項需外部資料庫的整合測試依設計略過，改由下一列執行 |
+| `npm run test:orders`（專用 `agentcraft_mini_s004_test`） | 39 項全部通過、0 略過（含 V5 Migration 筆數） |
+| 8024 重啟 | Flyway 套用 `5 - product photos` 成功；`/api/products` 24 項皆為照片路徑；`/products/*.webp` 回 200、`image/webp` |
+| `npm run test:browser`（390／1280px） | 通過，含照片載入與正方形檢查 |
+| `node scripts/test-admin-browser.mjs`（qa@test.com 店長、qa-staff@test.com 店員） | 皆通過，含商品庫存照片縮圖 |
+| 1440px 淺／深色截圖（購物頁、購物車、訂單明細、後台商品庫存） | 24 張商品卡比例 1.00、無破圖、無 console error、無占位符；存於 Repo 外 |
+
+### 照片貼切度（待本人判斷是否另找）
+
+- 檸檬洗碗精：照片是水槽泡沫與碗盤，沒有洗碗精瓶。
+- 蜂蜜綠茶：照片是加薄荷的檸檬飲，看不出綠茶。
+- 純芝麻油：金黃色油瓶較像橄欖油，芝麻油應偏深褐。
+- 廚房紙巾：有紙巾卷，但前景是藍色清潔噴瓶，搶走主角。
+- 釀造醬油：倒醬汁的情境照，可用但非瓶裝商品。
+- 海鹽：照片是大塊結晶鹽，與一般細海鹽包裝印象不同。
+- 草莓夾心餅：心形果醬餅乾，接近但不是夾心餅。

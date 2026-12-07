@@ -27,14 +27,14 @@ npm run dev:store
 
 | 操作 | API | 回傳 |
 | --- | --- | --- |
-| 商品 | GET /api/products | id、name、unitPrice、stock、category、illustration（可空） |
+| 商品 | GET /api/products | id、name、unitPrice、stock、category、illustration（商品照片路徑，如 /products/oolong.webp；可空） |
 | 權威報價 | POST /api/cart/quote | lines、total；不扣庫存 |
 | 下單 | POST /api/orders | id、lines、total、status、createdAt |
 | 查詢 | GET /api/orders/{id} | 同下單；不存在為 404 |
 
 下單要求 Idempotency-Key UUID，相同鍵及內容重送讀回同筆訂單；不同內容重用為 409。單價及庫存取自資料庫，按商品識別排序鎖定，訂單、明細與扣庫存在同一交易內。非法資料為 400，庫存不足為 409。報價不是價格保留。status 為 NEW／PREPARING／COMPLETED；createdAt 為 ISO-8601。訂單 UUID 是訪客查詢憑證，請保管。
 
-V4 新增分類、插圖 slug 及訂單狀態，既有資料預設其他分類及 NEW。後台 POST /admin/orders/{id}/status 是受保護的 HTML 表單路由，限下一狀態，非法轉換 400；沒有新增公開 JSON 路由。
+V4 新增分類、插圖 slug 及訂單狀態，既有資料預設其他分類及 NEW。V5 把既有 slug 改寫為照片路徑 `/products/<slug>.webp`（圖檔在 static/products/，沒有 slug 的商品維持 null）。後台 POST /admin/orders/{id}/status 是受保護的 HTML 表單路由，限下一狀態，非法轉換 400；沒有新增公開 JSON 路由。
 
 ## 驗證（以下需在沙箱外執行）
 

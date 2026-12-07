@@ -14,8 +14,8 @@ async function api(path, body, key) {
  return data;
 }
 function message(error) {return error.name==='TimeoutError'?'連線逾時，請稍後重試。':error instanceof TypeError?'無法連接商店，請檢查連線後重試。':error.message;}
-const safeSlug = p => p?.illustration && /^[a-z0-9-]+$/.test(p.illustration) ? p.illustration : null;
-const image = p => safeSlug(p) ? `<img src="/illustrations/${safeSlug(p)}.svg" alt="" loading="lazy">` : '<span class="placeholder" aria-hidden="true">□</span>';
+const safePhoto = p => p?.illustration && /^\/products\/[a-z0-9-]+\.webp$/.test(p.illustration) ? p.illustration : null;
+const image = p => safePhoto(p) ? `<img src="${safePhoto(p)}" alt="" loading="lazy" decoding="async" width="600" height="600">` : '<span class="placeholder" aria-hidden="true">□</span>';
 function guardImages(root) {
  root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{const placeholder=Object.assign(document.createElement('span'),{textContent:'□',className:'placeholder'});placeholder.setAttribute('aria-hidden','true');img.replaceWith(placeholder);},{once:true}));
 }
@@ -103,7 +103,8 @@ $('close-cart').onclick=()=>cartDialog.close();
 cartDialog.addEventListener('click',e=>{if(e.target===cartDialog)cartDialog.close();});
 cartDialog.addEventListener('close',()=>{if(opener&&!$('success-dialog').open)opener.focus();});
 const states={NEW:['info','● 新訂單'],PREPARING:['warning','● 備貨中'],COMPLETED:['success','✓ 已完成']};
-function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?'<button type="button" class="btn copy-order">複製</button>':''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p><ul class="order-lines">${order.lines.map(l=>`<li><span>${escape(l.name)} × ${l.quantity}</span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
+function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?'<button type="button" class="btn copy-order">複製</button>':''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p><ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
+ guardImages(target);
  if(copy)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.id);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取識別碼，請手動複製。';}};
 }
 $('checkout').onclick=async()=>{

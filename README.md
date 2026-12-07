@@ -29,4 +29,4 @@ MINI-S004 已接上 Spring Boot／PostgreSQL 商品、權威報價、訪客訂�
 OpenAPI 3.1 規格位於 `postman/specs/minimarket.json`，`OpenApiContractTests` 在不連資料庫的 MVC 切片中雙向核對 JSON API 路由，納入 `-PunitOnly`。
 
 
-MINI-S006 提供商品插圖、分類搜尋、持久購物車與自動報價、手機購物車抽屜、訂單查詢，以及總覽／訂單／商品庫存後台。店長可依序推進訂單狀態，店員唯讀。新版操作與沙箱外驗證請讀 [server/README.md](server/README.md) 及 [MINI-S006 紀錄](docs/ai/MINI-S006.md)；2026-12-08 已在本機實跑：完整 Gradle test build、`npm run test:orders`（39 項）、預覽 seed、`npm run test:browser` 與後台瀏覽器測試全部通過；axe 未執行，人工驗收待本人確認。前述 MINI-S004／MINI-S005 成功紀錄屬舊版本，不能視為新版測試通過。
+MINI-S006 提供商品實拍照片（24 張 Unsplash 照片，授權見 [docs/photo-credits.md](docs/photo-credits.md)）、分類搜尋、持久購物車與自動報價、手機購物車抽屜、訂單查詢，以及總覽／訂單／商品庫存後台。店長可依序推進訂單狀態，店員唯讀。新版操作與沙箱外驗證請讀 [server/README.md](server/README.md) 及 [MINI-S006 紀錄](docs/ai/MINI-S006.md)；2026-12-08 已在本機實跑：完整 Gradle test build、`npm run test:orders`（39 項）、預覽 seed、`npm run test:browser` 與後台瀏覽器測試全部通過；axe 未執行，人工驗收待本人確認。前述 MINI-S004／MINI-S005 成功紀錄屬舊版本，不能視為新版測試通過。
