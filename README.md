@@ -1,7 +1,7 @@
-# minimarket
+# MiniMarket
 
-本專案用途與 Agent 協作開發紀錄見 docs/ai/MINI-S002.md。既有私人 Repository、任務編號與 spikes 試作保留；產品尚未完成。
+以 Kotlin／Spring Boot 後端與 Jetpack Compose Android App 為正式方向的購物平台，採 AI Agent 協作及人工驗收。
 
-目前採用方向：Ktor 3.6.2、Kotlin 2.4.20、Gradle 9.5.1、JVM 21 工具鏈。實際初始化位於 backend/；[決策及驗證](docs/adr/framework-initialization.md)列出成功項目與限制。舊候選說明屬歷史，已由本次人工指定取代。
+server/ 為新建的 Spring Boot 官方骨架，操作見 server/README.md。backend/ 保留已驗證的 Ktor 技術試作；spikes 保留購物規則測試，Git 歷史不改寫。Android、商品與訂單功能仍待實作。
 
-操作方式見 backend/README.md；開發前先閱讀 AGENTS.md，涉及官方框架 API 時主動讀取附帶的 Agent Skills 與版本文件。
+最新任務 MINI-S003，選型變更與實測限制見 docs/adr/spring-boot.md；原 MINI-S002 成果維持歷史。開發先讀 AGENTS.md 與共用規範快照，不把骨架視為成熟架構或產品完成。

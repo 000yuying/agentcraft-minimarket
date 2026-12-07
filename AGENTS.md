@@ -8,3 +8,5 @@ Commit 標題包含實際任務編號；新任務先登記唯一編號。人工�
 
 共用架構及品質規範採 workspace-packages/engineering-standard 內的待審版本快照，由 engineering-standard.lock.json 鎖定。設計修改先讀 docs/architecture/architecture-principles.md、layering-rules.md、module-boundaries.md、docs/coding/coding-principles.md 與對應 language-guides（以上路徑相對快照根目錄）。品質關卡見快照 docs/quality/；優先簡單架構、真實測試及可交接性，不建立無用途抽象。
 執行 node scripts/check-standard.mjs 與 node workspace-packages/engineering-standard/scripts/check.mjs 核對引用；這只驗證規範一致，不代表本專案已通過全部架構或靜態分析。
+
+MiniMarket 最新正式後端為 server/ 的 Spring Boot，backend/ 是保留的 Ktor 試作；以 MINI-S003 與 docs/adr/spring-boot.md 為準。Android 僅採 Jetpack Compose，不導入 KMP。

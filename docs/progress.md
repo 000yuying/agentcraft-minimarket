@@ -18,3 +18,7 @@ Jetpack Compose Android、資料庫與 Migration、容器映像仍待驗證，�
 
 ## STD-S004：共用品質規範引用
 新增 0.2.0 待審快照、版本鎖、Agent 閱讀入口與規範一致性 CI。保留原有試作及 Git 歷史，不把引用文件等同產品架構完成；本專案尚未導入的架構／靜態／覆蓋率檢查仍標為未執行。
+
+## MINI-S003：正式 Spring Boot 後端
+官方 Spring Boot 4.2.0／Kotlin 2.4.21／Gradle 9.9.3 已建立，Java 21 編譯、3 項純價格規則測試及 bootJar 通過；版本目錄與 Gradle 依賴鎖已產生。Docker daemon 在沙箱內外均未於 12 秒回應，Testcontainers 的資料庫／HTTP 整合測試未完成，不宣稱通過。
+Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併或部署。
