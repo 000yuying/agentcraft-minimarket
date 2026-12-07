@@ -1,0 +1,4 @@
+flowchart LR
+  Android[Jetpack Compose 待初始化] -. 尚未整合 .-> API[Ktor 後端與 HTTP 已驗證]
+  API -. 待驗證 .-> DB[資料庫與 Migration]
+  Build[Gradle 測試及 JAR] --> API
