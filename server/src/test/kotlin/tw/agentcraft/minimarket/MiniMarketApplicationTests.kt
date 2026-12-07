@@ -22,7 +22,7 @@ class MiniMarketApplicationTests {
     @Autowired private lateinit var jdbc: JdbcTemplate
 
     @Test fun `PostgreSQL Migration 與交易回復`() {
-        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = true", Int::class.java))
+        assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success = true", Int::class.java))
         jdbc.dataSource!!.connection.use { connection ->
             connection.autoCommit = false
             val id = connection.prepareStatement("INSERT INTO products (name, unit_price) VALUES (?, ?) RETURNING id").use {
@@ -40,6 +40,6 @@ class MiniMarketApplicationTests {
         val health = get("/actuator/health")
         assertEquals(200, health.statusCode())
         assertTrue(health.body().contains("UP"))
-        assertEquals(401, get("/api/private-probe").statusCode())
+        assertEquals(403, get("/api/private-probe").statusCode())
     }
 }

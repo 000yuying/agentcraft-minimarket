@@ -1,0 +1,26 @@
+package tw.agentcraft.minimarket.orders
+
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.*
+import org.springframework.web.server.ResponseStatusException
+import java.util.UUID
+
+@RestController
+@RequestMapping("/api")
+class OrderController(private val orders: OrderService) {
+    @GetMapping("/products") fun products() = orders.products()
+    @PostMapping("/cart/quote") fun quote(@RequestBody request: CartRequest) = orders.quote(request)
+    @PostMapping("/orders") @ResponseStatus(HttpStatus.CREATED)
+    fun create(@RequestHeader("Idempotency-Key") key: UUID, @RequestBody request: CartRequest) = orders.create(key, request)
+    @GetMapping("/orders/{id}") fun get(@PathVariable id: UUID) = orders.get(id)
+
+    @ExceptionHandler(IllegalArgumentException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun invalid(error: IllegalArgumentException) = mapOf("error" to (error.message ?: "輸入無效"))
+    @ExceptionHandler(OrderConflict::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun conflict(error: OrderConflict) = mapOf("error" to error.message)
+    @ExceptionHandler(OrderMissing::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun missing() = mapOf("error" to "訂單不存在")
+}

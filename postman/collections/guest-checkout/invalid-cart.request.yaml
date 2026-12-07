@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/api/cart/quote'
+order: 3000
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {"lines":[]}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('拒絕空購物車', () => pm.response.to.have.status(400));
