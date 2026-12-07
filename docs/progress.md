@@ -1,3 +1,5 @@
+> 本文件保留不同工作階段的歷史。正式技術方向已由人工指定；較早「尚未選型」或工具缺少敘述不代表目前狀態。最新證據以對應 ADR、鎖檔及 Portal 工程盤點的時間／SHA 為準。
+
 # 專案進度
 
 任務：MINI-S001；日期：2026-12-05。
@@ -22,3 +24,9 @@ Jetpack Compose Android、資料庫與 Migration、容器映像仍待驗證，�
 ## MINI-S003：正式 Spring Boot 後端
 官方 Spring Boot 4.2.0／Kotlin 2.4.21／Gradle 9.9.3 已建立，Java 21 編譯、3 項純價格規則測試及 bootJar 通過；版本目錄與 Gradle 依賴鎖已產生。Docker daemon 在沙箱內外均未於 12 秒回應，Testcontainers 的資料庫／HTTP 整合測試未完成，不宣稱通過。
 Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併或部署。
+
+## STD-S005 跨專案管理盤點
+共用規範採 0.2.1 待審快照，Office 顯示版本化目標、M0～M6 與任務依賴。正式後續任務已登記於本 Repo docs/ai；本輪未展開產品業務功能，未合併或部署。實際 Git／版本／此 HEAD 的 CI 以 Portal workspace-management/repository-audit.json 的盤點時間與 SHA 為準，快照不是即時連線。
+
+## STD-S005 工程能力分配
+訂單與 Android 整合：L1 規格；Spring Boot 技術驗證不等於訂單產品完成。能力評估、工程來源與擁有者練習統一於 Portal portfolio.json，由 Office 唯讀呈現；本 Repo 只同步 0.2.1 待審規範，不實作新產品功能。獨立 Debug、模擬面試及人工驗收尚未開始。
