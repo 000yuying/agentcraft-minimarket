@@ -4,31 +4,50 @@ import org.springframework.boot.WebApplicationType
 import org.springframework.boot.builder.SpringApplicationBuilder
 import tw.agentcraft.minimarket.MiniMarketApplication
 
-/** 獨立入口，避免 CLI 啟動 HTTP 服務。 */
-object AccountCommand {
-    @JvmStatic fun main(args: Array<String>) {
-        try {
+/** 建帳參數；旗標可放在任意位置，值可用「--key value」或「--key=value」。 */
+data class AccountArgs(val options: Map<String, String>, val passwordStdin: Boolean) {
+    companion object {
+        private val valued = setOf("--username", "--role")
+        fun parse(args: Array<String>): AccountArgs {
             val options = mutableMapOf<String, String>()
-            var index = 0
             var stdin = false
+            var index = 0
             while (index < args.size) {
-                when (val option = args[index++]) {
-                    "--password-stdin" -> stdin = true
-                    "--username", "--role" -> {
-                        require(index < args.size && option !in options) { "參數無效" }
-                        options[option] = args[index++]
+                val arg = args[index++]
+                val name = arg.substringBefore('=')
+                when {
+                    arg == "--password-stdin" -> stdin = true
+                    name in valued -> {
+                        require(name !in options) { "參數重複：$name" }
+                        val value = if (arg.contains('=')) arg.substringAfter('=')
+                            else args.getOrNull(index++) ?: throw IllegalArgumentException("$name 缺少值")
+                        require(value.isNotBlank() && !value.startsWith("--")) { "$name 缺少值" }
+                        options[name] = value
                     }
                     else -> throw IllegalArgumentException("僅支援 --username、--role、--password-stdin；不接受命令列密碼")
                 }
             }
+            return AccountArgs(options, stdin)
+        }
+    }
+}
+
+/** 獨立入口，避免 CLI 啟動 HTTP 服務。 */
+object AccountCommand {
+    @JvmStatic fun main(args: Array<String>) {
+        try {
+            val parsed = AccountArgs.parse(args)
+            val options = parsed.options
+            val stdin = parsed.passwordStdin
             val console = System.console()
             require(stdin || console != null) { "互動模式需終端機，或使用 --password-stdin" }
             val reader = if (stdin) System.`in`.bufferedReader() else null
-            val username = options["--username"] ?: console?.readLine("帳號：")
-                ?: throw IllegalArgumentException("stdin 模式需 --username")
-            val role = options["--role"] ?: console?.readLine("角色（MANAGER 店長／STAFF 店員）：")
-                ?: throw IllegalArgumentException("stdin 模式需 --role")
-            val password = if (stdin) requireNotNull(reader!!.readLine()).toCharArray() else console!!.readPassword("密碼：")
+            // stdin 模式絕不改走終端提問（JDK 22+ 的 System.console() 在重新導向時仍可能非 null）。
+            val username = options["--username"] ?: if (stdin) throw IllegalArgumentException("stdin 模式需 --username")
+                else console!!.readLine("帳號：")
+            val role = options["--role"] ?: if (stdin) throw IllegalArgumentException("stdin 模式需 --role")
+                else console!!.readLine("角色（MANAGER 店長／STAFF 店員）：")
+            val password = if (stdin) requireNotNull(reader!!.readLine()) { "標準輸入沒有密碼" }.toCharArray() else console!!.readPassword("密碼：")
             val confirmation = if (stdin) password.copyOf() else console!!.readPassword("再次輸入密碼：")
             try {
                 SpringApplicationBuilder(MiniMarketApplication::class.java).web(WebApplicationType.NONE)

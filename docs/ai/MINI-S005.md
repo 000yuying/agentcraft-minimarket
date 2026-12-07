@@ -31,6 +31,7 @@
 本機預覽實測（`npm run dev:store` 後以 curl 操作，合成帳號 manager@test.com／staff@test.com，密碼由環境變數傳入）：
 
 - 建帳腳本 `--password-stdin`：店長、店員建立成功，結束碼 0，資料表只存 BCrypt 雜湊；重複帳號「帳號已存在」、短密碼及命令列 `--password` 參數均被拒，結束碼 1。
+- 2026-12-07 修正：建帳參數解析抽成 `AccountArgs`，`--password-stdin` 放最前、中間、最後皆生效，另支援 `--key=value`；缺值時明確報錯（不再把 `--password-stdin` 吞成帳號或角色），stdin 模式缺帳號／角色時不改走終端提問。新增 `AccountArgsTests`（4 項）；以 `agentcraft_mini_s004_test` 實測三種位置皆建立成功（結束碼 0）、`--role --password-stdin` 失敗（結束碼 1），臨時帳號已刪除。全部 38 項測試通過（含資料庫整合測試）。
 - 未登入 `/admin` 302 導向 `/login`；未登入私有 API 403；訪客 `/api/products` 200。
 - 店長登入 302 至 `/admin`，看到庫存調整表單；調整庫存 302 並寫入資料庫；負數 400、不存在商品 404、缺 CSRF 403。
 - 店員登入看到「店員（唯讀）」、沒有調整按鈕；帶有效 CSRF 偽造調整仍回 403。
