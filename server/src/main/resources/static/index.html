@@ -1,1 +1,59 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MiniMarket 訪客購物</title><style>body{font:17px system-ui;background:#f5f4ef;color:#21382c;max-width:960px;margin:auto;padding:24px}h1{font-size:2.4rem}section{background:white;padding:24px;margin:20px 0;border-radius:16px}button,input{font:inherit;padding:10px;border-radius:8px}button{background:#246443;color:white;border:0;cursor:pointer}input{width:75px;border:1px solid #aaa}li{margin:16px 0;display:flex;gap:15px;align-items:center;flex-wrap:wrap}p{line-height:1.7}#status{min-height:2em}pre{white-space:pre-wrap;overflow-wrap:anywhere}button:disabled{opacity:.5}a{color:#246443}</style><h1>MiniMarket</h1><p>訪客購物 · 正式金額與庫存由伺服器決定。此版本不提供付款、配送或帳號。</p><p id="status" role="status"></p><section><h2>商品與購物車</h2><button id="reload">重新載入商品</button><ul id="products"></ul><button id="quote">計算購物車</button><pre id="quote-result"></pre><button id="submit" disabled>建立訂單</button></section><section><h2>訂單查詢</h2><p>訂單識別碼是訪客查詢憑證，請自行妥善保管。此瀏覽器會保留最近一筆識別碼。</p><label>訂單識別碼 <input id="order-id" style="width:min(90%,420px)"></label> <button id="lookup">查詢</button><pre id="order"></pre></section><script type="module" src="/store.js"></script></html>
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniMarket 線上商店</title>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/store.css">
+<script src="/store.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+ <a class="logo" href="/"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="9" width="22" height="16" rx="4" fill="currentColor"/><path d="M9 9a5 5 0 0110 0" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><span>MiniMarket</span></a>
+ <form id="search-form" class="search" role="search">
+  <label for="search" class="sr-only">搜尋商品</label>
+  <input id="search" type="search" placeholder="搜尋商品，例如：濾掛咖啡" autocomplete="off">
+  <button type="submit">搜尋</button>
+ </form>
+ <button id="open-cart" type="button" class="cart-button">購物車 <span class="tag tag-brand num" data-count>0</span> <b class="num" data-cart-total>$ 0</b></button>
+</header>
+<div class="shop">
+ <nav class="categories" aria-label="商品分類">
+  <div class="categories-title">商品分類</div>
+  <div id="categories" class="category-list"></div>
+ </nav>
+ <main id="catalog" class="catalog">
+  <section id="promo" class="promo" aria-label="精選商品" hidden></section>
+  <div class="list-head"><h1 id="list-title">全部商品</h1><span id="list-count" class="muted"></span></div>
+  <div id="catalog-message" role="status"></div>
+  <div id="products" class="product-grid"></div>
+  <section id="lookup" class="card lookup" aria-labelledby="lookup-title">
+   <h2 id="lookup-title">查訂單</h2>
+   <p class="muted">下單後會拿到一組訂單識別碼，貼上即可查詢狀態。</p>
+   <form id="lookup-form">
+    <label for="order-id" class="field">訂單識別碼</label>
+    <div class="lookup-row"><input id="order-id" class="input mono" required autocomplete="off"><button class="btn">查詢</button></div>
+   </form>
+   <p id="lookup-message" role="status"></p>
+   <div id="lookup-result"></div>
+  </section>
+ </main>
+</div>
+<footer class="footer"><a href="/admin">店家後台</a><details><summary>關於此示範</summary><p>本機示範商店，不提供付款與配送。金額與庫存以伺服器為準；訂單識別碼是查詢憑證，請妥善保管。</p></details></footer>
+</div>
+<dialog id="cart-dialog" class="drawer" aria-labelledby="cart-title">
+ <section id="cart" tabindex="-1">
+  <div class="cart-heading"><h2 id="cart-title">購物車</h2><button id="close-cart" type="button" class="btn">關閉</button></div>
+  <div id="cart-lines"></div>
+  <p id="quote-message" aria-live="polite"></p>
+  <p class="total">合計 <strong id="total" class="num">—</strong></p>
+  <button id="checkout" type="button" class="btn btn-primary" disabled>建立訂單</button>
+  <p class="muted small">示範結帳：建立訂單即扣庫存，不會實際收款。</p>
+ </section>
+</dialog>
+<dialog id="success-dialog" aria-labelledby="success-title"><h2 id="success-title" class="success">訂單已建立</h2><div id="success-result"></div><button id="close-success" type="button" class="btn btn-primary">繼續選購</button></dialog>
+<p id="feedback" class="sr-only" aria-live="polite"></p>
+</body>
+</html>

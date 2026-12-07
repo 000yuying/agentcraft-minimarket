@@ -191,7 +191,9 @@
           "id",
           "name",
           "unitPrice",
-          "stock"
+          "stock",
+          "category",
+          "illustration"
         ],
         "properties": {
           "id": {
@@ -207,6 +209,15 @@
           "stock": {
             "type": "integer",
             "minimum": 0
+          },
+          "category": {
+            "type": "string"
+          },
+          "illustration": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -263,12 +274,26 @@
           {
             "type": "object",
             "required": [
-              "id"
+              "id",
+              "status",
+              "createdAt"
             ],
             "properties": {
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "NEW",
+                  "PREPARING",
+                  "COMPLETED"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }

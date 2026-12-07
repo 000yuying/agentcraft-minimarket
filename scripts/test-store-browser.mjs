@@ -1,25 +1,37 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+const base=process.env.MINI_BASE_URL||'http://127.0.0.1:8024/';
 const browser=await chromium.launch({headless:true});
 try {
- for(const viewport of [{width:1280,height:900},{width:390,height:844}]) {
-  const page=await browser.newPage({viewport});
-  await page.goto(process.env.MINI_BASE_URL || 'http://127.0.0.1:8024/');
-  await page.getByLabel(/示範茶包/).waitFor();
-  await page.getByLabel(/示範茶包/).fill('2');
-  await page.getByRole('button',{name:'計算購物車'}).click();
-  await page.getByRole('button',{name:'建立訂單'}).waitFor({state:'visible'});
-  await page.waitForFunction(()=>!document.getElementById('submit').disabled);
-  await page.getByRole('button',{name:'建立訂單'}).click();
-  await page.waitForFunction(()=>document.getElementById('order').textContent.includes('訂單已保存'));
-  const id=await page.getByLabel('訂單識別碼',{exact:true}).inputValue();
+ for(const width of [390,1280]) {
+  const page=await browser.newPage({viewport:{width,height:900}});
+  await page.goto(base);
+  const products=await (await page.request.get(new URL('/api/products',base).href)).json();
+  const product=products.find(p=>p.stock>=4);
+  assert.ok(product,'需要至少一項庫存充足的商品，請先 seed');
+  await page.getByRole('button',{name:product.category,exact:true}).click();
+  const add=page.getByRole('button',{name:`將${product.name}加入購物車`,exact:true});
+  await add.click();
+  await page.getByRole('button',{name:/^購物車 /}).first().click();
+  await page.getByRole('button',{name:`增加${product.name}數量`,exact:true}).click();
+  await page.waitForFunction(()=>!document.getElementById('checkout').disabled);
+  const checkout=page.getByRole('button',{name:'建立訂單',exact:true});
+  for(const button of [add,checkout,page.getByRole('button',{name:`增加${product.name}數量`,exact:true})]) {
+   const box=await button.boundingBox();assert.ok(box && box.height>=44,'主要按鈕高度至少 44px');
+  }
+  await checkout.click();
+  const success=page.getByRole('dialog',{name:'訂單已建立'});
+  await success.waitFor();
+  const id=await success.getByRole('textbox',{name:'訂單識別碼',exact:true}).inputValue();
   assert.match(id,/^[a-f0-9-]{36}$/);
+  await success.getByRole('button',{name:'複製',exact:true}).waitFor();
   await page.reload();
-  assert.equal(await page.getByLabel('訂單識別碼',{exact:true}).inputValue(),id);
+  assert.equal(await page.locator('#order-id').inputValue(),id);
   await page.getByRole('button',{name:'查詢',exact:true}).click();
-  await page.waitForFunction(()=>document.getElementById('order').textContent.includes('總額'));
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
-  console.log(`${viewport.width}px 商品→購物車→訂單→重新載入→查詢：通過`);
+  await page.waitForFunction(()=>document.getElementById('lookup-message').textContent==='已找到訂單');
+  assert.ok((await page.locator('#lookup-result').textContent()).includes('總額'));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  console.log(`${width}px 分類→加入→調數量→下單→識別碼與複製→重整查單：通過`);
   await page.close();
  }
 } finally {await browser.close();}

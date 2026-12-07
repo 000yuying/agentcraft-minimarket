@@ -1,38 +1,53 @@
-# MiniMarket 後端與訪客購物預覽
+# MiniMarket 後端與預覽（MINI-S006）
 
-供產品擁有者與接手工程師驗證商品 → 購物車 → 訂單 → 庫存更新。正式後端為 Spring Boot／Kotlin，資料保存於 MiniMarket 專用 PostgreSQL；瀏覽器頁面可在桌面及手機操作，無須測試帳號。尚未提供付款、配送或 Android App。
+正式後端是 server/ 的 Spring Boot／Kotlin；backend/ 保留 Ktor 試作。購物頁支援訪客商品搜尋、分類、購物車、自動報價及訂單查詢；後台提供登入、總覽、訂單狀態與商品庫存。尚未提供付款、配送或 Android App。本輪僅修改 worktree，未提交或發布。
 
-## 開啟預覽
+## 啟動與示範資料
 
-需要 Java 21、Node.js 22.12 以上、PostgreSQL 18 與 `psql`。從 Repository 根目錄執行 `npm ci`，在 `server/` 執行 `./gradlew test -PunitOnly bootJar --no-daemon` 產生 JAR，再回根目錄執行 `npm run dev:store`。
+需要 Java 21、Node.js 22.12 以上、既有 Gradle 快取、PostgreSQL 與 psql。先 `npm ci`，自行設定 Java 21 的 JAVA_HOME，以及本機 MINI_DATABASE_URL；帳密僅由環境提供，不提交或印出。允許 localhost／127.0.0.1 的 `agentcraft_mini_s004_preview` 或 `agentcraft_mini_s006_preview`，使用 postgres／postgresql URL；不接受其他資料庫。
 
-啟動前由本機環境提供 `MINI_DATABASE_URL`，使用 PostgreSQL 連線 URL，資料庫名稱必須為 `agentcraft_mini_s004_preview`，主機僅允許 localhost 或 127.0.0.1；帳密自行在終端或忽略的本機環境檔設定，不提交或貼回對話。需要建立專用資料庫的權限。腳本不讀取其他產品設定，不刪除或重建既有資料；只在不存在時建立專用資料庫，待 Migration 完成後以不覆寫方式加入兩項合成商品。
+從 Repo 根目錄執行：
 
-預期顯示 http://127.0.0.1:8024/。選擇商品數量、按「計算購物車」、確認報價後按「建立訂單」，應顯示訂單識別碼、總額及尚未付款，商品庫存同步減少。重新整理後按「查詢」，最近一筆訂單仍可讀取；訂單識別碼是訪客查詢憑證，請妥善保管。Ctrl+C 停止預覽；資料庫及訂單保留。8024 已占用時會回報啟動失敗，請勿終止不明來源的服務。
+```sh
+./server/gradlew -p server --offline bootJar --no-daemon
+npm run dev:store
+```
 
-本輪已實際啟動上述網址，僅在本機程序與資料庫仍執行時可用，未部署。
+腳本只在不存在時建立 URL 指定的資料庫，Migration 完成後 products 為空才執行 seed。預設 http://127.0.0.1:8024/；可用 MINI_PREVIEW_PORT 指定 1024～65535。占埠時不要停止不明服務。修改程式後以 Ctrl+C 停止，再建置及啟動。
 
-## API 與資料保證
+`npm run seed:demo` 可重跑：**單一交易清除並重建商品及全部訪客訂單**，保留 store_accounts。內容為 6 分類、24 商品、40 筆近 14 天訂單、100 筆明細，各狀態及低庫存／售完商品皆有；歷史訂單不扣庫存。先確定 Migration V4 已套用；未先啟動新版預覽時可先由技術負責人執行 Migration。
 
-正式契約：[OpenAPI](../postman/specs/minimarket.json)。訪客 API 不使用登入 Cookie，商品查詢、購物車報價及訂單使用 UUID（隨機識別碼）操作。匿名不開放其他 API；此版本沒有後台管理、付費訂單或個資欄位。
+同樣環境下執行 `./scripts/create-account.sh`，以互動方式自行輸入帳號、MANAGER（店長）或 STAFF（店員）、隱藏密碼與確認。沒有預設帳號或密碼；密碼至少 12 字元、UTF-8 不超過 72 位元組。CLI 的 stdin 自動化流程見根 README，不將密碼放進命令列或版本化檔案。
 
-| 操作 | API | 成功結果 |
+開啟 `/admin` 後登入，總覽顯示今日訂單／營收、待處理訂單與低庫存數；`/admin/orders` 依狀態篩選，店長可新訂單 → 備貨中 → 已完成；`/admin/products` 調整庫存。店員只能讀取。所有後台表單保留 CSRF；登出後 Session 失效。登入錯誤為通用提示，同 IP 五次失敗會暫停十五分鐘。
+
+## API 與交易
+
+[OpenAPI 3.1](../postman/specs/minimarket.json) 為契約，OpenApiContractTests 雙向核對 JSON API 路由。
+
+| 操作 | API | 回傳 |
 | --- | --- | --- |
-| 商品與可售庫存 | GET /api/products | 200，後端目錄 |
-| 購物車計價 | POST /api/cart/quote | 200，品項及總額；不扣庫存 |
-| 建立訂單 | POST /api/orders | 201，訂單與庫存同一筆交易保存 |
-| 查詢訂單 | GET /api/orders/{id} | 200；不存在為 404 |
+| 商品 | GET /api/products | id、name、unitPrice、stock、category、illustration（可空） |
+| 權威報價 | POST /api/cart/quote | lines、total；不扣庫存 |
+| 下單 | POST /api/orders | id、lines、total、status、createdAt |
+| 查詢 | GET /api/orders/{id} | 同下單；不存在為 404 |
 
-下單須提供 `Idempotency-Key` UUID（重送識別碼）；相同識別與相同商品數量重送回原訂單，不重複扣庫存。異內容重用為 409。下單時由資料庫重新取得商品價格，依商品識別排序鎖定資料列；庫存不足為 409，非法輸入為 400。未知 JSON 欄位及小數數量拒絕，不接受客戶端指定單價。任何寫入失敗會回滾訂單、品項與庫存。報價不是價格保留，下單結果以提交當下後端價格為準。
+下單要求 Idempotency-Key UUID，相同鍵及內容重送讀回同筆訂單；不同內容重用為 409。單價及庫存取自資料庫，按商品識別排序鎖定，訂單、明細與扣庫存在同一交易內。非法資料為 400，庫存不足為 409。報價不是價格保留。status 為 NEW／PREPARING／COMPLETED；createdAt 為 ISO-8601。訂單 UUID 是訪客查詢憑證，請保管。
 
-## 重跑驗證
+V4 新增分類、插圖 slug 及訂單狀態，既有資料預設其他分類及 NEW。後台 POST /admin/orders/{id}/status 是受保護的 HTML 表單路由，限下一狀態，非法轉換 400；沒有新增公開 JSON 路由。
 
-純規則與打包：在 server/ 執行 `./gradlew test -PunitOnly bootJar --no-daemon`。不等於資料庫整合通過。
+## 驗證（以下需在沙箱外執行）
 
-真實 PostgreSQL／HTTP：先建立**專用測試資料庫** `agentcraft_mini_s004_test`，將 `MINI_DATABASE_URL` 指向它，從根目錄執行 `npm run test:orders`。測試會清除此專用資料庫的合成商品及訂單資料；腳本拒絕其他資料庫名稱。本輪 11 項純規則及 4 項真實整合全部通過，含六連線同鍵重送、雙連線搶購、非法輸入及注入品項寫入失敗後完整回滾。Docker Testcontainers 路徑本輪未驗證；`-PexternalDatabase` 明確略過該類別，改驗證本機真實 PostgreSQL。
+```sh
+./server/gradlew -p server --offline test -PunitOnly build --no-daemon
+```
 
-瀏覽器：先開啟預覽，首次安裝 `npx playwright install chromium --only-shell`，執行 `npm run test:browser`。測試會在預覽資料庫建立合成訂單及扣除示範商品庫存；本輪 1280px 與 390px 的購物、下單、重新整理及查單流程通過，無橫向溢出。
+完整含 Docker：`./server/gradlew -p server --offline test build --no-daemon`。外部 PostgreSQL 測試以 MINI_DATABASE_URL 指向專用 `agentcraft_mini_s004_test`，執行 `npm run test:orders`；會重設測試商品與訂單並建立合成帳號，禁止指向預覽資料庫。
 
-API 保存請求：`postman collection lint postman/collections/guest-checkout`；再對已啟動預覽執行 `postman collection run postman/collections/guest-checkout --env-var product_id=60001`。本輪 3 請求、5 斷言通過。未登入 Postman，沒有雲端執行紀錄；本機結果不代表遠端 CI。
+先 seed 並啟動預覽，再 `npm run test:browser`；MINI_BASE_URL 預設 http://127.0.0.1:8024/。Playwright 於 390／1280px 檢查分類、加入、數量、自動報價、下單、識別碼與複製按鈕、重新整理查單，以及按鈕高度與整頁橫向溢出；測試會建立訂單並扣庫存，需至少一項庫存 ≥4 的商品。Chromium 需由外部環境先安裝。
 
-Android SDK、Jetpack Compose 真機操作、正式金流、配送、效能、Docker 與人工驗收仍未完成。正式整合前置及技術方向沿用 MINI-S003／MINI-S004，不以網頁驗證取代 Android 驗收。
+後台驗證：由秘密環境提供 MINI_ADMIN_USER／MINI_ADMIN_PASSWORD，提供 MINI_EXPECT_ORDER 完整識別碼，執行 `node scripts/test-admin-browser.mjs`。不把密碼寫入檔案或輸出。另需店長／店員手動驗證、390／768／1280px 淺深色截圖、axe 與鍵盤操作。
+
+保存請求：`postman collection lint postman/collections/guest-checkout`；預覽啟動後可跑 `postman collection run postman/collections/guest-checkout --env-var product_id=60001`。本輪僅 lint 通過，未執行 HTTP。
+
+本輪 Gradle 先遭鎖檔權限拒絕，改用可寫離線快取後遭 Socket 權限拒絕，未完成正式 build；另以鎖檔依賴直接編譯全部 Kotlin 原始碼並執行 25 項不含整合的 JUnit 測試，全部通過。資料庫、瀏覽器、Docker 與人工驗收均未跑；舊任務的通過紀錄不代表本版本通過。完整變更與結果見 [MINI-S006](../docs/ai/MINI-S006.md)。

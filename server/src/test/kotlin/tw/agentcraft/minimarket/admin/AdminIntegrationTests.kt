@@ -73,7 +73,7 @@ class AdminIntegrationTests {
         val page = call("/admin")
         assertEquals(200, page.statusCode())
         assertTrue(page.body().contains("訂單"))
-        assertTrue(page.body().contains("登入測試商品"))
+        assertTrue(call("/admin/products").body().contains("登入測試商品"))
         assertEquals(302, call("/admin/stock", "productId=95005&stock=8&_csrf=${token("/admin")}").statusCode())
         assertEquals(8, jdbc.queryForObject("SELECT stock FROM products WHERE id=95005", Int::class.java))
         assertEquals(400, call("/admin/stock", "productId=95005&stock=-1&_csrf=${token("/admin")}").statusCode())
@@ -81,7 +81,7 @@ class AdminIntegrationTests {
     @Test @Order(4) fun `店員唯讀且偽造操作被拒絕`() {
         login("s005-staff")
         assertEquals(200, call("/admin").statusCode())
-        assertFalse(call("/admin").body().contains("調整庫存</button>"))
+        assertFalse(call("/admin/products").body().contains("調整庫存</button>"))
         assertEquals(403, call("/admin/stock", "productId=95005&stock=8&_csrf=${token("/admin")}").statusCode())
         assertEquals(10, jdbc.queryForObject("SELECT stock FROM products WHERE id=95005", Int::class.java))
     }
@@ -109,7 +109,44 @@ class AdminIntegrationTests {
         assertEquals(302, call("/admin").statusCode())
         login() // 清除此 IP 失敗計數
     }
-    @Test @Order(8) fun `同 IP 五次失敗後即使正確密碼也暫停登入`() {
+    @Test @Order(8) fun `店長可依序推進且拒絕跳級倒退及重送`() {
+        val id = java.util.UUID.randomUUID()
+        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,0)", id, id, "status-test")
+        try {
+            login()
+            fun update(status: String) = call("/admin/orders/$id/status", "status=$status&_csrf=${token("/admin/orders")}").statusCode()
+            val dashboard = call("/admin").body()
+            assertTrue(dashboard.contains("開始備貨</button>"))
+            assertTrue(dashboard.contains("近 14 天訂單"))
+            assertTrue(dashboard.contains("title='$id'"))
+            assertTrue(dashboard.contains("aria-label=訂單分頁"))
+            assertEquals(200, call("/admin?status=NEW&page=999").statusCode())
+            assertEquals(400, update("COMPLETED"))
+            assertEquals(302, update("PREPARING"))
+            assertEquals("PREPARING", jdbc.queryForObject("SELECT status FROM guest_orders WHERE id=?", String::class.java, id))
+            assertEquals(400, update("NEW"))
+            assertEquals(400, update("PREPARING"))
+            assertEquals(302, update("COMPLETED"))
+            assertEquals(400, update("COMPLETED"))
+            assertEquals(400, update("INVALID"))
+        } finally { jdbc.update("DELETE FROM guest_orders WHERE id=?", id) }
+    }
+    @Test @Order(9) fun `店員狀態唯讀及缺少 CSRF 均拒絕推進`() {
+        val id = java.util.UUID.randomUUID()
+        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,0)", id, id, "security-test")
+        try {
+            login("s005-staff")
+            val page = call("/admin/orders")
+            assertTrue(page.body().contains("新訂單"))
+            assertFalse(page.body().contains("開始備貨</button>"))
+            assertFalse(page.body().contains("店長操作"))
+            assertEquals(403, call("/admin/orders/$id/status", "status=PREPARING&_csrf=${token("/admin/orders")}").statusCode())
+            login()
+            assertEquals(403, call("/admin/orders/$id/status", "status=PREPARING").statusCode())
+            assertEquals("NEW", jdbc.queryForObject("SELECT status FROM guest_orders WHERE id=?", String::class.java, id))
+        } finally { jdbc.update("DELETE FROM guest_orders WHERE id=?", id) }
+    }
+    @Test @Order(10) fun `同 IP 五次失敗後即使正確密碼也暫停登入`() {
         repeat(5) { login(secret="wrong-password") }
         assertTrue(login().headers().firstValue("location").orElse("").contains("error"))
         assertEquals(302, call("/admin").statusCode())

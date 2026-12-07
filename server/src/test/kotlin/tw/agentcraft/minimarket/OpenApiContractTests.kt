@@ -23,6 +23,8 @@ class OpenApiContractTests {
     @Qualifier("requestMappingHandlerMapping")
     private lateinit var mappings: RequestMappingHandlerMapping
 
+    @Autowired private lateinit var mvc: org.springframework.test.web.servlet.MockMvc
+
     @MockitoBean private lateinit var orders: OrderService
     @MockitoBean private lateinit var jdbc: JdbcTemplate
 
@@ -67,4 +69,38 @@ class OpenApiContractTests {
         assertTrue(missingSpec.isEmpty() && missingImplementation.isEmpty(),
             "實作有、規格無：${missingSpec.sorted()}\n規格有、實作無：${missingImplementation.sorted()}")
     }
+
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品及建立查詢訂單 JSON 包含新增契約欄位`() {
+        val mapper = JsonMapper.builder().build()
+        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "烏龍茶包", java.math.BigDecimal("120"), 10, "茶葉", "oolong")
+        org.mockito.Mockito.`when`(orders.products()).thenReturn(listOf(product))
+        val catalog = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")).andReturn().response
+        kotlin.test.assertEquals(200, catalog.status)
+        val item = mapper.readTree(catalog.contentAsString).get(0)
+        kotlin.test.assertEquals("茶葉", item.path("category").asString())
+        kotlin.test.assertEquals("oolong", item.path("illustration").asString())
+
+        val id = java.util.UUID.randomUUID()
+        val key = java.util.UUID.randomUUID()
+        val time = java.time.Instant.parse("2026-12-07T01:02:03Z")
+        val request = tw.agentcraft.minimarket.orders.CartRequest(listOf(tw.agentcraft.minimarket.cart.domain.CartLine(60001, 1)))
+        val order = tw.agentcraft.minimarket.orders.GuestOrder(id, listOf(tw.agentcraft.minimarket.cart.domain.QuotedLine(60001, "烏龍茶包", java.math.BigDecimal("120"), 1, java.math.BigDecimal("120"))), java.math.BigDecimal("120"), "NEW", time)
+        org.mockito.Mockito.`when`(orders.create(key, request)).thenReturn(order)
+        org.mockito.Mockito.`when`(orders.get(id)).thenReturn(order)
+        val created = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/orders")
+            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+            .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+            .content("""{"lines":[{"productId":60001,"quantity":1}]}""")).andReturn().response
+        kotlin.test.assertEquals(201, created.status)
+        val found = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/orders/$id")).andReturn().response
+        kotlin.test.assertEquals(200, found.status)
+        for (body in listOf(created.contentAsString, found.contentAsString)) {
+            val json = mapper.readTree(body)
+            kotlin.test.assertEquals("NEW", json.path("status").asString())
+            kotlin.test.assertEquals(time, java.time.Instant.parse(json.path("createdAt").asString()))
+        }
+    }
+
 }
