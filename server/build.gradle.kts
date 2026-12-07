@@ -62,3 +62,5 @@ tasks.withType<Test> {
 dependencyLocking {
     lockAllConfigurations()
 }
+
+springBoot { mainClass.set("tw.agentcraft.minimarket.MiniMarketApplicationKt") }

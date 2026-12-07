@@ -1,0 +1,5 @@
+$kind: collection
+name: MiniMarket 本機登入公開邊界
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8024'
