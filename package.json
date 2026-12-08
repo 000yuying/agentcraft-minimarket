@@ -6,7 +6,8 @@
   "scripts": {
     "dev:store": "node scripts/dev-store.mjs",
     "test:orders": "node scripts/test-orders.mjs",
-    "test:browser": "node scripts/test-store-browser.mjs"
+    "test:browser": "node scripts/test-store-browser.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"

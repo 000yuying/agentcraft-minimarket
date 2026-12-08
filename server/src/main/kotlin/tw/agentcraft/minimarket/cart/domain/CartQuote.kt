@@ -5,7 +5,7 @@ import tw.agentcraft.minimarket.catalog.domain.lineTotal
 
 /** 純領域資料；尚未公開為 HTTP 契約，價格與庫存由後端目錄提供。 */
 data class CartLine(val productId: Long, val quantity: Int)
-data class CatalogProduct(val id: Long, val name: String, val unitPrice: BigDecimal, val stock: Int)
+data class CatalogProduct(val id: Long, val name: String, val unitPrice: BigDecimal, val stock: Int, val category: String = "其他", val illustration: String? = null)
 data class QuotedLine(val productId: Long, val name: String, val unitPrice: BigDecimal, val quantity: Int, val subtotal: BigDecimal)
 data class CartQuote(val lines: List<QuotedLine>, val total: BigDecimal)
 

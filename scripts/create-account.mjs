@@ -5,7 +5,7 @@ let target;
 try { target = new URL(process.env.MINI_DATABASE_URL || ''); }
 catch { console.error('請先設定本機 MINI_DATABASE_URL'); process.exit(1); }
 if (!['postgresql:', 'postgres:'].includes(target.protocol) || !['127.0.0.1', 'localhost'].includes(target.hostname) ||
-    !['/agentcraft_mini_s004_preview', '/agentcraft_mini_s004_test'].includes(target.pathname)) {
+    !['/agentcraft_mini_s004_preview', '/agentcraft_mini_s006_preview', '/agentcraft_mini_s004_test'].includes(target.pathname)) {
   console.error('僅允許 MiniMarket 本機專用預覽或測試資料庫');
   process.exit(1);
 }

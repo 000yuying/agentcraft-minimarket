@@ -10,12 +10,12 @@ import java.math.BigDecimal
 class OrderConflict(message: String) : RuntimeException(message)
 class OrderMissing : RuntimeException("訂單不存在")
 data class CartRequest(val lines: List<CartLine>)
-data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal)
+data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant)
 
 @Service
 class OrderService(private val jdbc: JdbcTemplate) {
-    fun products(): List<CatalogProduct> = jdbc.query("SELECT id,name,unit_price,stock FROM products ORDER BY id") { rs, _ ->
-        CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"))
+    fun products(): List<CatalogProduct> = jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products ORDER BY id") { rs, _ ->
+        CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
     }
     fun quote(request: CartRequest): CartQuote = quoteCart(request.lines, products())
 
@@ -44,14 +44,14 @@ class OrderService(private val jdbc: JdbcTemplate) {
             check(jdbc.update("UPDATE products SET stock=stock-? WHERE id=? AND stock>=?", line.quantity, line.productId, line.quantity) == 1)
             jdbc.update("INSERT INTO guest_order_lines(order_id,product_id,name,unit_price,quantity,subtotal) VALUES (?,?,?,?,?,?)", id, line.productId, line.name, line.unitPrice, line.quantity, line.subtotal)
         }
-        return GuestOrder(id, quote.lines, quote.total)
+        return get(id)
     }
 
     fun get(id: UUID): GuestOrder {
-        val total = jdbc.query("SELECT total FROM guest_orders WHERE id=?", { rs, _ -> rs.getBigDecimal("total") }, id).firstOrNull() ?: throw OrderMissing()
+        val header = jdbc.query("SELECT total,status,created_at FROM guest_orders WHERE id=?", { rs, _ -> Triple(rs.getBigDecimal("total"), rs.getString("status"), rs.getTimestamp("created_at").toInstant()) }, id).firstOrNull() ?: throw OrderMissing()
         val lines = jdbc.query("SELECT product_id,name,unit_price,quantity,subtotal FROM guest_order_lines WHERE order_id=? ORDER BY product_id", { rs, _ ->
             QuotedLine(rs.getLong("product_id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("quantity"), rs.getBigDecimal("subtotal"))
         }, id)
-        return GuestOrder(id, lines, total)
+        return GuestOrder(id, lines, header.first, header.second, header.third)
     }
 }

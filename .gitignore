@@ -22,3 +22,6 @@ target/
 *.db-*
 /backend/storage/logs/
 /backend/storage/framework/
+
+# 本機預覽執行紀錄
+.logs/

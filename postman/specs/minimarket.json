@@ -191,7 +191,9 @@
           "id",
           "name",
           "unitPrice",
-          "stock"
+          "stock",
+          "category",
+          "illustration"
         ],
         "properties": {
           "id": {
@@ -207,6 +209,19 @@
           "stock": {
             "type": "integer",
             "minimum": 0
+          },
+          "category": {
+            "type": "string"
+          },
+          "illustration": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "商品照片的站內靜態路徑，例如 /products/oolong.webp；沒有照片時為 null。欄位名稱沿用 V4 以維持相容。",
+            "examples": [
+              "/products/oolong.webp"
+            ]
           }
         }
       },
@@ -263,12 +278,26 @@
           {
             "type": "object",
             "required": [
-              "id"
+              "id",
+              "status",
+              "createdAt"
             ],
             "properties": {
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "NEW",
+                  "PREPARING",
+                  "COMPLETED"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
               }
             }
           }

@@ -48,3 +48,12 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 於 feat/MINI-S005-local-login 提供 PostgreSQL 帳號、互動／stdin 建帳 CLI、登入登出、店長庫存調整及店員唯讀，含 CSRF、HttpOnly Session 與 IP 限流。本輪修正匿名後台請求不論 Accept 都導向登入，API 仍回 403；新增無資料庫的 OpenApiContractTests 雙向比對實際 MVC JSON 路由與原位置 OpenAPI。新增 V3，因此既有成功 Migration 預期由 2 更新為 3。
 
 技術驗收（2026-12-07）：離線單元建置 20 項、專用 PostgreSQL 整合 32 項、Docker Testcontainers 完整建置均通過；本機預覽以 curl 實測建帳 CLI、登入成功／失敗、店長調庫存、店員唯讀與偽造 403、CSRF、登出 Session 失效及限流皆符合預期。首次整合測試發現無 Accept 標頭的匿名後台回 403，已修正後重跑通過。未人工驗收、未推送、未合併及發布；詳見 [任務交接](ai/MINI-S005.md)。
+
+
+## MINI-S006 介面改版（2026-12-07）
+
+在 feat/MINI-S006-ui-redesign 改寫購物頁、登入與後台，新增 tokens 深色模式、24 張商品圖（2026-12-08 由 SVG 改為 Unsplash 實拍照片，見 docs/photo-credits.md）、V4 分類／插圖／訂單狀態、店長依序推進狀態、6 分類 24 商品／40 訂單 seed 與 Playwright 驗證腳本。API／OpenAPI 及資料庫整合測試同步更新；未 commit、push、合併或發布。
+
+兩項工程規範、JavaScript 語法、Postman 集合 lint、seed SQL／SVG 靜態驗證及差異格式檢查通過。指定 Gradle 指令因沙箱鎖檔／Socket 限制未進入編譯；不宣稱 Gradle build 通過；另以離線 Kotlin 編譯器及鎖檔依賴直接編譯全部主程式／測試，25 項不含整合的 JUnit 測試全部通過（含路由及 JSON 新欄位契約）。真實 DB、瀏覽器、截圖、無障礙與人工驗收仍待技術負責人於沙箱外執行。Portal 全域進度因只允許修改本 worktree 未同步，交接時請人工同步。詳見 [任務紀錄](ai/MINI-S006.md)。
+
+2026-12-08 第二輪：依核准設計稿改版購物頁與店長訂單後台（摘要卡、近 14 天長條圖、狀態分頁＋每頁 10 筆、登入頁），主色改為 #0A6E8F；Gradle、資料庫整合（39 項）與瀏覽器測試本機實跑通過，已 commit 未推送。詳見任務紀錄。

@@ -7,3 +7,10 @@ scripts:
     code: |-
       pm.test('可讀取商品', () => pm.response.to.have.status(200));
       pm.test('商品為陣列', () => pm.expect(pm.response.json()).to.be.an('array'));
+      pm.test('商品包含後端分類與插圖欄位', () => {
+        for (const product of pm.response.json()) {
+          pm.expect(product.category).to.be.a('string');
+          pm.expect(product).to.have.property('illustration');
+          pm.expect(product.illustration === null || typeof product.illustration === 'string').to.equal(true);
+        }
+      });
