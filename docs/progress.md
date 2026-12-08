@@ -65,3 +65,7 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 設定測試 3 項、JavaScript 語法、兩項規範檢查、兩份 Postman lint、舊埠號掃描及 diff 格式檢查通過。Gradle 在 wrapper 鎖檔遭沙箱拒絕；資料庫測試缺 MINI_DATABASE_URL，購物瀏覽器缺 Chromium，後台缺帳號／密碼／訂單；未宣稱整合與建置通過。預設及自訂埠實際啟動待派工者沙箱外驗證。Portal 全域進度不在本 worktree 可寫範圍，尚未同步，請依 docs/ai/MINI-S007.md 人工同步；未推送、合併或發布。
 
 MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；全部修改保留於指定分支工作目錄。
+
+## MINI-S008 面試作品說明（2026-12-08）
+
+根 README 改為面向面試官的專案目的、功能、技術實作、啟動、測試與限制說明；原文全文保留於 docs/development-log.md。未產生截圖，未修改程式、測試或設定。兩項既有工程規範檢查及差異格式檢查通過，未重跑產品測試。未建立 commit、合併或發布。Portal 全域進度不在可寫範圍，尚未同步；交接依 [MINI-S008 紀錄](ai/MINI-S008.md) 人工同步。
