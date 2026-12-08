@@ -1,6 +1,15 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+if (process.argv.includes('--seed-demo')) {
+  if ([process.env.APP_ENV, process.env.SPRING_PROFILES_ACTIVE, process.env.SPRING_PROFILES_INCLUDE]
+    .some(value => (value || '').split(/[ ,]+/).some(part => ['production', 'prod'].includes(part.toLowerCase())))) {
+    console.error('正式環境禁止建立示範帳號'); process.exit(1);
+  }
+  if (!process.env.MINI_DEMO_PASSWORD?.trim()) {
+    console.error('請先設定 MINI_DEMO_PASSWORD 環境變數'); process.exit(1);
+  }
+}
 let target;
 try { target = new URL(process.env.MINI_DATABASE_URL || ''); }
 catch { console.error('請先設定本機 MINI_DATABASE_URL'); process.exit(1); }

@@ -69,3 +69,9 @@ MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；
 ## MINI-S008 面試作品說明（2026-12-08）
 
 根 README 改為面向面試官的專案目的、功能、技術實作、啟動、測試與限制說明；原文全文保留於 docs/development-log.md。未產生截圖，未修改程式、測試或設定。兩項既有工程規範檢查及差異格式檢查通過，未重跑產品測試。未建立 commit、合併或發布。Portal 全域進度不在可寫範圍，尚未同步；交接依 [MINI-S008 紀錄](ai/MINI-S008.md) 人工同步。
+
+## MINI-S010 示範店長帳號 seed（2026-12-09）
+
+新增 `./scripts/create-account.sh --seed-demo`，只從 `MINI_DEMO_PASSWORD` 取得密碼，建立或更新 `manager@test.com` 的店長角色與雜湊。維持本機專用資料庫白名單，拒絕正式環境；直接 JAR 入口與 Spring 實際解析設定亦檢查。README 已補用法。
+
+Node 安全測試 3 項、腳本語法、兩項工程規範與差異格式檢查通過。已補 Kotlin 防護及真實 PostgreSQL 重跑測試，但 Gradle 受沙箱 Socket 限制、沙箱外申請遭拒，未編譯或執行 Kotlin／整合測試。未 commit、推送、合併或發布。Portal 全域進度超出可寫範圍未同步，交接內容見 [任務紀錄](ai/MINI-S010.md)。

@@ -62,6 +62,8 @@
 
 4. 開啟購物頁 <http://127.0.0.1:8140/>。後台為 <http://127.0.0.1:8140/admin>；另開相同環境的終端執行 `./scripts/create-account.sh`，自行建立店長（`MANAGER`）或店員（`STAFF`）帳號，沒有預設帳號密碼。
 
+示範店長：先由秘密環境提供 `MINI_DEMO_PASSWORD`，再執行 `./scripts/create-account.sh --seed-demo` 建立 `manager@test.com`；重跑會更新為店長與該密碼，僅允許上述本機專用預覽資料庫或 `agentcraft_mini_s004_test`，正式環境拒絕。密碼沿用至少 12 字元、UTF-8 不超過 72 位元組的限制。
+
 預設埠為 `8140`，可在 `.env` 修改 `APP_PORT`（1024～65535），外部環境變數優先。購物頁與 API 使用同一入口，啟動腳本只監聽 `127.0.0.1`。直接用 Gradle／Java 啟動不會自動讀取根目錄 `.env`。
 
 啟動時套用 Migration，商品為空才載入 6 分類、24 商品與 40 筆展示訂單。`npm run seed:demo` 會清除並重建展示商品與訂單，保留帳號。停止服務使用 Ctrl+C。詳細建帳、安全限制與操作見[後端說明](server/README.md)及[開發操作紀錄](docs/development-log.md)。
