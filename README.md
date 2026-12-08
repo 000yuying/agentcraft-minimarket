@@ -38,8 +38,6 @@
 
 ## 畫面
 
-截圖待補
-
 ![訪客購物頁](docs/images/store.png)
 ![店長訂單後台](docs/images/admin-orders.png)
 
