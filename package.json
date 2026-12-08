@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:config": "node --test scripts/test-local-env.mjs",
     "dev:store": "node scripts/dev-store.mjs",
+    "test:postman": "node scripts/test-postman.mjs",
     "test:orders": "node scripts/test-orders.mjs",
     "test:browser": "node scripts/test-store-browser.mjs",
     "seed:demo": "node scripts/seed-demo.mjs"

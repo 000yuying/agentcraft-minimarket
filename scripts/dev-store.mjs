@@ -1,3 +1,4 @@
+import { port } from './local-env.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 
 let target;
@@ -7,14 +8,12 @@ if (!['127.0.0.1', 'localhost'].includes(target.hostname) || !['/agentcraft_mini
   throw new Error('預覽僅使用本機專用 MINI-S004 或 MINI-S006 預覽資料庫');
 }
 const database = target.pathname.slice(1);
-const port = Number(process.env.MINI_PREVIEW_PORT || 8024);
-if(!Number.isInteger(port)||port<1024||port>65535) throw new Error('MINI_PREVIEW_PORT 必須是 1024 至 65535');
 const pg = { ...process.env, PGHOST: target.hostname, PGPORT: target.port || '5432', PGUSER: decodeURIComponent(target.username), PGPASSWORD: decodeURIComponent(target.password), PGDATABASE: 'postgres', PGCONNECT_TIMEOUT: '5' };
 const exists = spawnSync('psql', ['-Atc', `SELECT 1 FROM pg_database WHERE datname='${database}'`], { env: pg, encoding: 'utf8' });
 if (exists.status !== 0) throw new Error('無法連接本機資料庫');
 if (exists.stdout.trim() !== '1' && spawnSync('psql', ['-c', `CREATE DATABASE ${database}`], { env: pg, stdio: 'ignore' }).status !== 0) throw new Error('無法建立專用預覽資料庫');
 const java = process.env.JAVA_HOME ? `${process.env.JAVA_HOME}/bin/java` : 'java';
-const child = spawn(java, ['-jar', 'server/build/libs/minimarket-0.0.1-SNAPSHOT.jar', '--server.address=127.0.0.1', `--server.port=${port}`], {
+const child = spawn(java, ['-jar', 'server/build/libs/minimarket-0.0.1-SNAPSHOT.jar', '--server.address=127.0.0.1'], {
   env: { ...process.env, DATABASE_URL: `jdbc:postgresql://${target.hostname}:${target.port || '5432'}${target.pathname}`, DATABASE_USERNAME: decodeURIComponent(target.username), DATABASE_PASSWORD: decodeURIComponent(target.password) },
   stdio: 'inherit',
 });
