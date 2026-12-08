@@ -7,3 +7,23 @@ server/ 為新建的 Spring Boot 官方骨架，操作見 server/README.md。bac
 最新任務 MINI-S003，選型變更與實測限制見 docs/adr/spring-boot.md；原 MINI-S002 成果維持歷史。開發先讀 AGENTS.md 與共用規範快照，不把骨架視為成熟架構或產品完成。
 
 MINI-S004 已接上 Spring Boot／PostgreSQL 商品、權威報價、訪客訂單保存及原子扣庫存。操作見 [後端與預覽說明](server/README.md)。本輪真實交易、HTTP、重送及併發測試與桌面／手機購物流程通過；Android、付款、配送及人工驗收未完成，不列為完整 MVP。
+
+## 本機人工驗收（MINI-S005）
+
+需要既有 Java 21、Gradle 快取、Node.js、psql 與本機 PostgreSQL。先用自己的環境變數設定 `JAVA_HOME`（Java 21）及 `MINI_DATABASE_URL`（本機專用 `agentcraft_mini_s004_preview` PostgreSQL URL）；不要提交或貼出連線帳密。無預設登入帳號。
+
+一行建置並啟動（從 Repo 根目錄）：`./server/gradlew -p server --offline bootJar --no-daemon && npm run dev:store`。啟動保留訪客購物頁並執行 Migration。
+
+在同樣已設定環境的另一個終端執行 `./scripts/create-account.sh`，依序輸入自訂帳號、`MANAGER`（店長）或 `STAFF`（店員）、密碼及確認。密碼不回顯，至少 12 字元且 UTF-8 不超過 72 位元組；帳號限 1～160 個英數字或 `@._+-`，區分大小寫；重複帳號會失敗。
+
+自動化可用 `./scripts/create-account.sh --username "$MINI_ACCOUNT_NAME" --role STAFF --password-stdin`，從標準輸入提供一行密碼；此模式不詢問確認。`--password-stdin` 可放在參數任何位置，`--username`／`--role` 也接受 `--role=STAFF` 寫法；缺值（例如 `--role --password-stdin`）會直接失敗，不會把旗標誤當成值。請由秘密管理工具或未回顯的終端輸入傳入，勿把密碼放在命令列參數、Shell 歷史或版本化檔案中。CLI 不啟動 HTTP、不輸出密碼或雜湊，成功結束碼為 0，失敗非 0。
+
+1. 未登入開啟 <http://127.0.0.1:8024/admin>，應導向登入；使用剛建立的店長帳號登入，看到全部訂單摘要與商品庫存。
+2. 設定某項商品的新庫存，重新整理確認保存；另開訪客購物頁 <http://127.0.0.1:8024/>，確認查商品、報價及下單仍可操作。
+3. 登出後重新開啟 `/admin` 應再要求登入；另建 STAFF 帳號，確認可看訂單及庫存、沒有調整操作。自動化整合測試另驗證偽造店員操作會回 403。
+4. 使用錯誤密碼與不存在帳號，應都顯示相同通用訊息；同 IP 五次失敗後，正確帳密也暫停，等待十五分鐘再試。限流會影響本機同一來源的所有帳號。
+5. Ctrl+C 停止預覽；資料庫帳號、商品及訂單保留，Session 與限流隨程序結束失效。這是本機驗收，未發布。
+
+驗證指令：`./server/gradlew -p server --offline test build --no-daemon`（完整含 Docker Testcontainers）；不含整合測試為 `./server/gradlew -p server --offline test -PunitOnly build --no-daemon`。本機真實 PostgreSQL 路徑：將 `MINI_DATABASE_URL` 設為專用 `agentcraft_mini_s004_test` 後執行 `npm run test:orders`，會重設合成商品／訂單並建立測試帳號；預覽啟動後 `npm run test:browser` 驗證既有購物頁。執行結果與待確認項目見 [MINI-S005 紀錄](docs/ai/MINI-S005.md)，不要將指令存在視為測試通過。
+
+OpenAPI 3.1 規格位於 `postman/specs/minimarket.json`，`OpenApiContractTests` 在不連資料庫的 MVC 切片中雙向核對 JSON API 路由，納入 `-PunitOnly`。

@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/admin'
+order: 2000
+settings:
+  followRedirects: false
+  disableCookies: true
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('未登入導向登入頁', () => pm.response.to.have.status(302));
+      pm.test('導向位置正確', () => pm.expect(pm.response.headers.get('Location')).to.match(/\/login$/));

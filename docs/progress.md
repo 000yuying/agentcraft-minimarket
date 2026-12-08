@@ -42,3 +42,9 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 本輪使用 MiniMarket 獨立本機 PostgreSQL 18.3 測試及預覽資料庫，真實 HTTP／交易測試通過，沒有借用其他產品資料表。15 項 Gradle 測試（11 原純規則、4 新整合）與 bootJar 通過；六連線重送只建一筆、雙連線搶購不超賣、SQL 品項寫入失敗後訂單及庫存完整回滾。首次發現 Spring Security 錯誤派送把 500 遮成 403，已修正並重跑通過；未隱藏失敗。Postman 3 請求／5 斷言、集合 lint 零錯誤警告；桌面 1280px／手機 390px 購物、下單、重新整理及查單均通過。
 
 可用預覽 http://127.0.0.1:8024/，訪客模式無須帳號；僅在程序持續執行時可用。8014 原有服務占埠，保留未終止。Gradle、Chromium 及本機網路原受 Sandbox 限制，依授權在外部執行成功；Docker 本輪未恢復／驗證。Android SDK 尚未安裝且磁碟容量偏低，未下載工具鏈，不宣稱完成 App。正式付款、配送、效能、遠端 CI、人工驗收、合併及部署未執行。操作與重跑見 server/README.md；下一步以既有訂單契約整合 Jetpack Compose 並驗證原生操作。
+
+## MINI-S005 本機店家後台登入（2026-12-07）
+
+於 feat/MINI-S005-local-login 提供 PostgreSQL 帳號、互動／stdin 建帳 CLI、登入登出、店長庫存調整及店員唯讀，含 CSRF、HttpOnly Session 與 IP 限流。本輪修正匿名後台請求不論 Accept 都導向登入，API 仍回 403；新增無資料庫的 OpenApiContractTests 雙向比對實際 MVC JSON 路由與原位置 OpenAPI。新增 V3，因此既有成功 Migration 預期由 2 更新為 3。
+
+技術驗收（2026-12-07）：離線單元建置 20 項、專用 PostgreSQL 整合 32 項、Docker Testcontainers 完整建置均通過；本機預覽以 curl 實測建帳 CLI、登入成功／失敗、店長調庫存、店員唯讀與偽造 403、CSRF、登出 Session 失效及限流皆符合預期。首次整合測試發現無 Accept 標頭的匿名後台回 403，已修正後重跑通過。未人工驗收、未推送、未合併及發布；詳見 [任務交接](ai/MINI-S005.md)。

@@ -10,5 +10,5 @@ const env = { ...process.env,
   MINI_TEST_DATABASE_USERNAME: decodeURIComponent(target.username),
   MINI_TEST_DATABASE_PASSWORD: decodeURIComponent(target.password),
 };
-const result = spawnSync('./gradlew', ['test', '-PexternalDatabase', 'bootJar', '--no-daemon'], { cwd: 'server', env, stdio: 'inherit', timeout: 240000 });
+const result = spawnSync('./gradlew', ['--offline', 'test', '-PexternalDatabase', 'build', '--no-daemon'], { cwd: 'server', env, stdio: 'inherit', timeout: 240000 });
 process.exit(result.status ?? 1);

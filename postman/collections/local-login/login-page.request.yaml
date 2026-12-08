@@ -1,0 +1,10 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/login'
+order: 1000
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('登入頁可讀', () => pm.response.to.have.status(200));
+      pm.test('表單包含 CSRF', () => pm.expect(pm.response.text()).to.include("name='_csrf'"));
+      pm.test('密碼欄位不回顯', () => pm.expect(pm.response.text()).to.include('type=password'));
