@@ -1,0 +1,40 @@
+name: minimarket
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?請填寫 deploy/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?請填寫 deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?請填寫 deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  app:
+    image: minimarket:local
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      APP_PORT: ${APP_PORT:-8140}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?請填寫 deploy/.env}
+      DATABASE_USERNAME: ${POSTGRES_USER:?請填寫 deploy/.env}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?請填寫 deploy/.env}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8140}:${APP_PORT:-8140}"
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 40s
+
+volumes:
+  postgres-data:

@@ -69,3 +69,9 @@ MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；
 ## MINI-S008 面試作品說明（2026-12-08）
 
 根 README 改為面向面試官的專案目的、功能、技術實作、啟動、測試與限制說明；原文全文保留於 docs/development-log.md。未產生截圖，未修改程式、測試或設定。兩項既有工程規範檢查及差異格式檢查通過，未重跑產品測試。未建立 commit、合併或發布。Portal 全域進度不在可寫範圍，尚未同步；交接依 [MINI-S008 紀錄](ai/MINI-S008.md) 人工同步。
+
+## MINI-S009 正式環境容器化（2026-12-09）
+
+於 feat/MINI-S009-docker 新增多階段 JDK／JRE 21 非 root 映像、production profile、PostgreSQL 18 本機驗證 Compose、祕密空白範本與部署文件。前端靜態資產直接包入 JAR；Flyway 啟動遷移、不自動 seed，app 僅發布 loopback 並限制 768MB。既有本機開發方式、產品邏輯及 CI 不變。
+
+兩項規範檢查、差異格式與 deploy/.env 忽略檢查通過。指定離線 Gradle test 在 wrapper 鎖檔遭沙箱拒絕，未進入編譯。Docker／網路／commit 依任務限制未執行；容器與 HTTPS 驗證待 Claude 沙箱外執行。未合併或部署，Portal 全域進度因範圍限制未同步，交接詳見 [任務紀錄](ai/MINI-S009.md) 與 [部署文件](deployment/docker.md)。
