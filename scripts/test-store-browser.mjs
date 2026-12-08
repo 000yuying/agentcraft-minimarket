@@ -1,6 +1,7 @@
+import { baseUrl } from './local-env.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const base=process.env.MINI_BASE_URL||'http://127.0.0.1:8024/';
+const base=baseUrl;
 const browser=await chromium.launch({headless:true});
 try {
  for(const width of [390,1280]) {

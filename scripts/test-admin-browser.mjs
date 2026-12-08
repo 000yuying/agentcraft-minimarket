@@ -1,3 +1,4 @@
+import { baseUrl } from './local-env.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const {MINI_ADMIN_USER:user,MINI_ADMIN_PASSWORD:password,MINI_EXPECT_ORDER:order}=process.env;
@@ -5,7 +6,7 @@ if(!user||!password||!order)throw new Error('請提供管理員帳號、密碼�
 const browser=await chromium.launch({headless:true});
 try {
  const page=await browser.newPage({viewport:{width:1280,height:900}});
- await page.goto(new URL('/admin',process.env.MINI_BASE_URL||'http://127.0.0.1:8024/').href);
+ await page.goto(new URL('/admin',baseUrl).href);
  await page.getByLabel('帳號',{exact:true}).fill(user);
  await page.getByLabel('密碼',{exact:true}).fill(password);
  await page.getByRole('button',{name:'登入',exact:true}).click();

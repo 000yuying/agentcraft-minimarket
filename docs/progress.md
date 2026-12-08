@@ -57,3 +57,11 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 兩項工程規範、JavaScript 語法、Postman 集合 lint、seed SQL／SVG 靜態驗證及差異格式檢查通過。指定 Gradle 指令因沙箱鎖檔／Socket 限制未進入編譯；不宣稱 Gradle build 通過；另以離線 Kotlin 編譯器及鎖檔依賴直接編譯全部主程式／測試，25 項不含整合的 JUnit 測試全部通過（含路由及 JSON 新欄位契約）。真實 DB、瀏覽器、截圖、無障礙與人工驗收仍待技術負責人於沙箱外執行。Portal 全域進度因只允許修改本 worktree 未同步，交接時請人工同步。詳見 [任務紀錄](ai/MINI-S006.md)。
 
 2026-12-08 第二輪：依核准設計稿改版購物頁與店長訂單後台（摘要卡、近 14 天長條圖、狀態分頁＋每頁 10 筆、登入頁），主色改為 #0A6E8F；Gradle、資料庫整合（39 項）與瀏覽器測試本機實跑通過，已 commit 未推送。詳見任務紀錄。
+
+## MINI-S007 本機埠號環境檔（2026-12-08）
+
+分支 feat/MINI-S007-local-port，起點 6d906cc。依本人核准 STD-S008 統一 APP_PORT，預設值集中於 Spring Boot application.properties；Node 讀取 .env，外部環境優先，舊 MINI_PREVIEW_PORT 暫時相容並提示淘汰。購物／後台瀏覽器與 Postman 網址由相同設定推算；維持預覽僅監聽 127.0.0.1，未放寬安全設定，Android 未處理。
+
+設定測試 3 項、JavaScript 語法、兩項規範檢查、兩份 Postman lint、舊埠號掃描及 diff 格式檢查通過。Gradle 在 wrapper 鎖檔遭沙箱拒絕；資料庫測試缺 MINI_DATABASE_URL，購物瀏覽器缺 Chromium，後台缺帳號／密碼／訂單；未宣稱整合與建置通過。預設及自訂埠實際啟動待派工者沙箱外驗證。Portal 全域進度不在本 worktree 可寫範圍，尚未同步，請依 docs/ai/MINI-S007.md 人工同步；未推送、合併或發布。
+
+MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；全部修改保留於指定分支工作目錄。
