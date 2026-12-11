@@ -81,3 +81,7 @@ Node 安全測試 3 項、腳本語法、兩項工程規範與差異格式檢查
 於 feat/MINI-S009-docker 新增多階段 JDK／JRE 21 非 root 映像、production profile、PostgreSQL 18 本機驗證 Compose、祕密空白範本與部署文件。前端靜態資產直接包入 JAR；Flyway 啟動遷移、不自動 seed，app 僅發布 loopback 並限制 768MB。既有本機開發方式、產品邏輯及 CI 不變。
 
 兩項規範檢查、差異格式與 deploy/.env 忽略檢查通過。指定離線 Gradle test 在 wrapper 鎖檔遭沙箱拒絕，未進入編譯。Docker／網路／commit 依任務限制未執行；容器與 HTTPS 驗證待 Claude 沙箱外執行。未合併或部署，Portal 全域進度因範圍限制未同步，交接詳見 [任務紀錄](ai/MINI-S009.md) 與 [部署文件](deployment/docker.md)。
+
+## MINI-S011 README 新手友善版（2026-12-11）
+
+README 改為「使用說明（新手友善版）」，指令、埠號、路由、畫面與成功訊息已對照目前程式；保留畫面截圖，涵蓋 MINI-S009 容器設定（本機實測、未正式部署）與 MINI-S010 示範店長 seed（密碼由 MINI_DEMO_PASSWORD 提供），並寫明 Android App 尚未開始。改寫前 README 全文附於[開發紀錄](development-log.md)。兩項規範檢查、設定測試 3 項、示範帳號安全測試 3 項、Gradle 不含資料庫的測試與 bootJar、連結檢查與 git diff --check 通過；資料庫整合、瀏覽器、Postman 與容器驗證未執行。未提交或推送，待本人審查。詳見 [MINI-S011 交接](ai/MINI-S011.md)。
