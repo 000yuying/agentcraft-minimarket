@@ -208,15 +208,15 @@ npm run dev:store
 
 | 要解決的問題 | 做法 | 相關檔案 |
 | --- | --- | --- |
-| 顧客不能自己改價格 | 下單只收商品編號與數量，金額由後端依資料庫單價計算 | `server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt`、`server/src/main/kotlin/tw/agentcraft/minimarket/cart/domain/CartQuote.kt` |
-| 多人同時購買不能超賣 | 依商品編號排序後用 `SELECT … FOR UPDATE` 鎖住庫存列；訂單、明細、扣庫存在同一個交易完成 | `server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt` |
-| 重按送出不能重複下單 | 請求帶 `Idempotency-Key`（重送識別）；同一識別先取得資料庫鎖，相同內容回傳原訂單，不同內容拒絕 | `server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt`、`server/src/main/resources/static/store.js` |
-| 權限不能只靠藏按鈕 | Spring Security 限制只有店長能改庫存與訂單狀態；後台表單帶 CSRF 權杖（防止別的網站冒用你的登入狀態） | `server/src/main/kotlin/tw/agentcraft/minimarket/orders/StoreSecurity.kt` |
-| 訂單狀態不能跳級或倒退 | 更新時同時比對目前狀態，只有符合前一步才會成功 | `server/src/main/kotlin/tw/agentcraft/minimarket/admin/AdminController.kt` |
-| 資料庫結構變更要可追蹤 | 用 Flyway 版本化 SQL（V1～V5）演進商品、訂單、帳號與狀態欄位 | `server/src/main/resources/db/migration/` |
-| API 文件和實際程式可能對不上 | 不連資料庫的測試會把 OpenAPI 規格（描述 API 的標準格式）和實際路由雙向比對 | `server/src/test/kotlin/tw/agentcraft/minimarket/OpenApiContractTests.kt`、`postman/specs/minimarket.json` |
-| 示範帳號不能誤建到正式環境 | 建帳腳本與 Java 程式兩層檢查：拒絕正式環境、只允許本機專用資料庫；密碼只從環境變數讀取 | `scripts/create-account.mjs`、`server/src/main/kotlin/tw/agentcraft/minimarket/admin/AccountCommand.kt` |
-| 正式環境不能洩漏錯誤細節 | production 設定隱藏錯誤訊息與堆疊、登入 Cookie 只走 HTTPS；容器以非管理者身分執行，只開放本機埠 | `server/src/main/resources/application-production.properties`、`Dockerfile`、`deploy/compose.yaml` |
+| 顧客不能自己改價格 | 下單只收商品編號與數量，金額由後端依資料庫單價計算 | [`OrderService.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt)、[`CartQuote.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/cart/domain/CartQuote.kt) |
+| 多人同時購買不能超賣 | 依商品編號排序後用 `SELECT … FOR UPDATE` 鎖住庫存列；訂單、明細、扣庫存在同一個交易完成 | [`OrderService.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt) |
+| 重按送出不能重複下單 | 請求帶 `Idempotency-Key`（重送識別）；同一識別先取得資料庫鎖，相同內容回傳原訂單，不同內容拒絕 | [`OrderService.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt)、[`store.js`](server/src/main/resources/static/store.js) |
+| 權限不能只靠藏按鈕 | Spring Security 限制只有店長能改庫存與訂單狀態；後台表單帶 CSRF 權杖（防止別的網站冒用你的登入狀態） | [`StoreSecurity.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/StoreSecurity.kt) |
+| 訂單狀態不能跳級或倒退 | 更新時同時比對目前狀態，只有符合前一步才會成功 | [`AdminController.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/admin/AdminController.kt) |
+| 資料庫結構變更要可追蹤 | 用 Flyway 版本化 SQL（V1～V5）演進商品、訂單、帳號與狀態欄位 | [`migration/`](server/src/main/resources/db/migration/) |
+| API 文件和實際程式可能對不上 | 不連資料庫的測試會把 OpenAPI 規格（描述 API 的標準格式）和實際路由雙向比對 | [`OpenApiContractTests.kt`](server/src/test/kotlin/tw/agentcraft/minimarket/OpenApiContractTests.kt)、[`minimarket.json`](postman/specs/minimarket.json) |
+| 示範帳號不能誤建到正式環境 | 建帳腳本與 Java 程式兩層檢查：拒絕正式環境、只允許本機專用資料庫；密碼只從環境變數讀取 | [`create-account.mjs`](scripts/create-account.mjs)、[`AccountCommand.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/admin/AccountCommand.kt) |
+| 正式環境不能洩漏錯誤細節 | production 設定隱藏錯誤訊息與堆疊、登入 Cookie 只走 HTTPS；容器以非管理者身分執行，只開放本機埠 | [`application-production.properties`](server/src/main/resources/application-production.properties)、`Dockerfile`、[`compose.yaml`](deploy/compose.yaml) |
 
 ---
 
