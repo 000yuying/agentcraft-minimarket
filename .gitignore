@@ -25,3 +25,6 @@ target/
 
 # 本機預覽執行紀錄
 .logs/
+
+# MINI-S009：容器驗證祕密
+/deploy/.env
