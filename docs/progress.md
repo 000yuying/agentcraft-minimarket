@@ -80,3 +80,7 @@ MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；
 新增 `./scripts/create-account.sh --seed-demo`，只從 `MINI_DEMO_PASSWORD` 取得密碼，建立或更新 `manager@test.com` 的店長角色與雜湊。維持本機專用資料庫白名單，拒絕正式環境；直接 JAR 入口與 Spring 實際解析設定亦檢查。README 已補用法。
 
 Node 安全測試 3 項、腳本語法、兩項工程規範與差異格式檢查通過。已補 Kotlin 防護及真實 PostgreSQL 重跑測試，但 Gradle 受沙箱 Socket 限制、沙箱外申請遭拒，未編譯或執行 Kotlin／整合測試。未 commit、推送、合併或發布。Portal 全域進度超出可寫範圍未同步，交接內容見 [任務紀錄](ai/MINI-S010.md)。
+
+## MINI-S011 README 新手友善版（2026-12-11）
+
+README 改為「使用說明（新手友善版）」，指令、埠號、路由、畫面與成功訊息已對照目前程式；保留畫面截圖，涵蓋 MINI-S009 容器設定（本機實測、未正式部署）與 MINI-S010 示範店長 seed（密碼由 MINI_DEMO_PASSWORD 提供），並寫明 Android App 尚未開始。改寫前 README 全文附於[開發紀錄](development-log.md)。兩項規範檢查、設定測試 3 項、示範帳號安全測試 3 項、Gradle 不含資料庫的測試與 bootJar、連結檢查與 git diff --check 通過；資料庫整合、瀏覽器、Postman 與容器驗證未執行。未提交或推送，待本人審查。詳見 [MINI-S011 交接](ai/MINI-S011.md)。
