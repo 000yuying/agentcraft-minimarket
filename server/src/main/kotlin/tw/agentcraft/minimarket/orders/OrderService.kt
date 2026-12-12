@@ -21,6 +21,7 @@ class OrderService(private val jdbc: JdbcTemplate) {
 
     @Transactional
     fun create(key: UUID, request: CartRequest): GuestOrder {
+        jdbc.queryForList("SELECT pg_advisory_xact_lock_shared(?)", tw.agentcraft.minimarket.demo.DemoSettings.LOCK)
         require(request.lines.isNotEmpty() && request.lines.size <= 100) { "購物車須有 1 至 100 種商品" }
         require(request.lines.map { it.productId }.toSet().size == request.lines.size) { "商品識別不得重複" }
         require(request.lines.all { it.productId > 0 && it.quantity > 0 }) { "商品識別及數量必須大於零" }

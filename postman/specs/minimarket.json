@@ -88,6 +88,16 @@
           },
           "409": {
             "description": "庫存不足或重送內容衝突"
+          },
+          "429": {
+            "description": "同 IP 每分鐘超過 10 次下單",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -148,6 +158,77 @@
             }
           }
         ]
+      }
+    },
+    "/api/demo": {
+      "get": {
+        "summary": "取得公開示範設定（非示範站回 404）",
+        "responses": {
+          "200": {
+            "description": "不快取的示範帳號與環境密碼；無效密碼為 null",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "reset_minutes",
+                    "accounts",
+                    "password"
+                  ],
+                  "properties": {
+                    "reset_minutes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "email",
+                          "role",
+                          "label"
+                        ],
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "MANAGER",
+                              "STAFF"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "password": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未開啟示範模式"
+          }
+        }
       }
     }
   },

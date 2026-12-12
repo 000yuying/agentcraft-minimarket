@@ -1,0 +1,97 @@
+package tw.agentcraft.minimarket.demo
+
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import tw.agentcraft.minimarket.admin.Accounts
+import tw.agentcraft.minimarket.orders.OrderService
+import tw.agentcraft.minimarket.orders.CartRequest
+import tw.agentcraft.minimarket.cart.domain.CartLine
+import java.util.UUID
+import kotlin.test.*
+
+@Tag("integration")
+@EnabledIfEnvironmentVariable(named="MINI_DEMO_TEST_DATABASE_URL", matches=".+")
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+@SpringBootTest(properties=["MINIMARKET_DEMO_MODE=true", "MINIMARKET_DEMO_PASSWORD=integration-test-only-014"])
+class DemoResetIntegrationTests {
+    companion object {
+        @JvmStatic @DynamicPropertySource fun database(registry: DynamicPropertyRegistry) {
+            val url = System.getenv("MINI_DEMO_TEST_DATABASE_URL")
+            require(url.endsWith("/minimarket_demo_test")) { "僅允許可清除的 minimarket_demo_test 資料庫" }
+            registry.add("spring.datasource.url") { url }
+            registry.add("spring.datasource.username") { System.getenv("MINI_TEST_DATABASE_USERNAME") }
+            registry.add("spring.datasource.password") { System.getenv("MINI_TEST_DATABASE_PASSWORD") }
+        }
+    }
+    @Autowired private lateinit var transactionManager: org.springframework.transaction.PlatformTransactionManager
+    @Autowired private lateinit var mvc: org.springframework.test.web.servlet.MockMvc
+    @Autowired private lateinit var reset: DemoReset
+    @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var accounts: Accounts
+    @Autowired private lateinit var orders: OrderService
+    @Test fun `重置兩次結果一致且兩帳號均能通過登入驗證`() {
+        reset.reset()
+        val first = demoCatalog().first()
+        val lineCount = jdbc.queryForObject("SELECT count(*) FROM guest_order_lines", Int::class.java)
+        fun products() = jdbc.queryForList("SELECT * FROM products ORDER BY id")
+        val expected = products()
+        val generation = jdbc.queryForObject("SELECT generation FROM demo_generation", Long::class.java)!!
+        orders.create(UUID.randomUUID(), CartRequest(listOf(CartLine(first.id, 1))))
+        accounts.create("temporary", "STAFF", "temporary-test-014".toCharArray(), "temporary-test-014".toCharArray())
+        reset.reset()
+        assertEquals(expected, products())
+        assertEquals(DEMO_ORDERS, jdbc.queryForObject("SELECT count(*) FROM guest_orders", Int::class.java))
+        assertEquals(lineCount, jdbc.queryForObject("SELECT count(*) FROM guest_order_lines", Int::class.java))
+        assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM store_accounts", Int::class.java))
+        assertEquals(generation+1, jdbc.queryForObject("SELECT generation FROM demo_generation", Long::class.java))
+        var session: org.springframework.mock.web.MockHttpSession? = null
+        for (email in listOf("manager@test.com", "staff@test.com")) {
+            val loginPage = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/login")).andReturn().request.getSession(false) as org.springframework.mock.web.MockHttpSession
+            val result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/login")
+                .session(loginPage).param("username", email).param("password", "integration-test-only-014")
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl("/admin")).andReturn()
+            session = result.request.getSession(false) as org.springframework.mock.web.MockHttpSession
+        }
+        reset.reset()
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/admin").session(session!!))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized)
+        assertTrue(session!!.isInvalid)
+    }
+    @Test fun `進行中的下單交易先提交 重置等待後清除訂單且庫存一致`() {
+        val first = demoCatalog().first()
+        reset.reset()
+        val holding = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val resetting = java.util.concurrent.CountDownLatch(1)
+        val executor = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val order = executor.submit {
+                org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult {
+                    orders.create(UUID.randomUUID(), CartRequest(listOf(CartLine(first.id, 1))))
+                    holding.countDown()
+                    check(release.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                }
+            }
+            assertTrue(holding.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            val clearing = executor.submit { resetting.countDown(); reset.reset() }
+            assertTrue(resetting.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertFailsWith<java.util.concurrent.TimeoutException> { clearing.get(250, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            release.countDown()
+            order.get(10, java.util.concurrent.TimeUnit.SECONDS)
+            clearing.get(10, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(DEMO_ORDERS, jdbc.queryForObject("SELECT count(*) FROM guest_orders", Int::class.java))
+            assertEquals(first.stock, jdbc.queryForObject("SELECT stock FROM products WHERE id=?", Int::class.java, first.id))
+        } finally {
+            release.countDown()
+            executor.shutdownNow()
+        }
+    }
+
+}

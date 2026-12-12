@@ -261,3 +261,25 @@ Gradle 指令加了 `--offline`，第一次執行前要先完成「一、第一�
 - 先前版本的 README 原文與操作驗收細節：[開發紀錄](docs/development-log.md)
 - 每項任務的交接紀錄：[docs/ai/](docs/ai/)
 - 後端框架選擇：[Spring Boot 決策紀錄](docs/adr/spring-boot.md)
+
+## 公開示範模式
+
+這個模式供訪客試用，會公開示範帳密。請使用獨立、可全部清除的資料庫，名稱須含以 `_` 或 `-` 分隔的 `demo`，例如 `minimarket_demo`。不存放真實資料，也不會實際收款或出貨。
+
+設定 `MINIMARKET_DEMO_MODE=true` 與 `MINIMARKET_DEMO_PASSWORD`（至少 12 字元、UTF-8 不超過 72 bytes）。店長為 `manager@test.com`，可看訂單、推進狀態及調整庫存；店員為 `staff@test.com`，只能查看。登入頁可點選角色帶入帳密，密碼不直接顯示。`GET /api/demo` 提供帳號與合格的示範密碼，禁止快取；關閉模式時回 404。舊的 `MINI_DEMO_PASSWORD` 建帳流程仍保留原有正式環境防護，與此模式分開。
+
+示範主機的設定檔放在 Infrastructure Repo 的 `deploy/server/minimarket/compose.yaml`（主機上為 `/opt/stacks/minimarket/compose.yaml`），僅有 app，連接既有外部網路 `db_net`、`web_net`，資料庫主機名稱為 `postgres`，不發布主機埠。Cloudflare Tunnel 的 cloudflared 容器應連上 `web_net`，轉送到 `http://app:8140`；PostgreSQL 由主機共用服務提供。`deploy/compose.yaml` 仍供本機開發驗證使用。
+
+從 `deploy/.env.example` 複製設定到主機的受保護環境檔；不得提交密碼。主機 `.env` 的 `MINIMARKET_TAG` 是目前上線版本的 Git 短 SHA；之後的部署由 GitHub Actions 手動觸發（Run workflow 選 dev），主機的部署腳本會從 GHCR 拉映像、更新版本並等健康檢查，失敗就換回原版本。執行重置：
+
+```sh
+docker compose -f /opt/stacks/minimarket/compose.yaml run --rm --no-deps app --reset-demo
+```
+
+成功會列出商品、庫存、訂單與帳號筆數及耗時；失敗會以非零狀態結束。三個閘門是示範模式、實際連線資料庫名稱與密碼。重置會清除全部訂單、明細、商品及帳號，再建立與本機 `npm run seed:demo` 相同的示範商品（`server/src/main/resources/demo/catalog.json`）、40 筆範例訂單（不扣庫存）與兩個帳號，讓所有既有登入 Session 與 CSRF token 失效；沒有持久 token 或伺服器端購物車資料表。訪客瀏覽器內的購物車仍會在結帳時重新計價。資料庫交易鎖會讓重置與下單、已登入操作互斥；失敗時整筆回復。
+
+主機須以 cron 或 systemd timer 每小時執行上述重置命令，並保存退出狀態與日誌。例如 cron 使用 `0 * * * *`，命令中的工作目錄、compose 路徑及 env 路徑應改為主機實際絕對路徑。首次開站前先重置一次。`MINIMARKET_DEMO_RESET_MINUTES=60` **只用於顯示**，不會自動建立排程；修改頻率須同步修改主機排程。重置容器有 768 MiB 上限，與 app 同時執行的主機記憶體需求須另行量測。
+
+`TRUSTED_PROXIES` 僅填 cloudflared 到 app 的實際來源 IP 或 CIDR（逗號分隔）；未設定就忽略代理標頭，`*` 與非法值會阻止啟動。請固定 Tunnel 容器位址，避免信任整個共用網段。應用程式由右向左辨識可信代理鏈，再交給 Spring 處理；部署前務必確認 Cloudflare 清理／追加 `X-Forwarded-For` 的實際行為。登入沿用每 IP 5 次失敗後暫停 15 分鐘，暫停時回 429；訪客下單每 IP 每分鐘 10 次，其他需登入的寫入每 IP 每分鐘 60 次，超過回 429。限流存在單一 app 記憶體中，重啟會清除；增加 app 副本前須改成共用計數。
+
+Release workflow 的手動 `target` 可選 `none`／`dev`／`prod`；`none` 只建置，選擇部署環境才會用 SSH 呼叫 `minimarket <短 SHA 標籤>`。主機部署入口、GitHub environment 核准、Secret 與 Tunnel／重置排程須由部署負責人備妥。FlowERP 參考路徑目前不存在，本輪的 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_SSH_KEY`、`DEPLOY_PORT` 尚待與其實際命名核對，不能據此宣稱部署流程已驗收。詳見 [MINI-S014 交接](docs/ai/MINI-S014.md)。

@@ -17,6 +17,7 @@ import java.util.Locale
 import kotlin.test.assertTrue
 
 // 不指定控制器清單，讓 MVC 切片自動掃描所有控制器；不載入資料庫或啟動 HTTP。
+@org.springframework.context.annotation.Import(tw.agentcraft.minimarket.demo.DemoSettings::class)
 @WebMvcTest
 class OpenApiContractTests {
     @Autowired
