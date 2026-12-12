@@ -52,6 +52,24 @@ class AdminIntegrationTests {
     private fun token(path: String) = URLEncoder.encode(Regex("name='_csrf' value='([^']+)'").find(call(path).body())!!.groupValues[1], Charsets.UTF_8)
     private fun login(username: String = "s005-manager", secret: String = password) = call("/login", "username=$username&password=$secret&_csrf=${token("/login")}")
 
+    @Test fun `示範 seed 重跑更新角色及密碼且只留一筆`() {
+        val first = java.util.UUID.randomUUID().toString()
+        val second = java.util.UUID.randomUUID().toString()
+        val encoder = org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder()
+        try {
+            jdbc.update("DELETE FROM store_accounts WHERE username='manager@test.com'")
+            accounts.seedDemo(first.toCharArray())
+            jdbc.update("UPDATE store_accounts SET role='STAFF' WHERE username='manager@test.com'")
+            accounts.seedDemo(second.toCharArray())
+            accounts.seedDemo(second.toCharArray())
+            val account = accounts.loadUserByUsername("manager@test.com")
+            assertTrue(account.authorities.any { it.authority == "ROLE_MANAGER" })
+            assertTrue(encoder.matches(second, account.password))
+            assertFalse(encoder.matches(first, account.password))
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM store_accounts WHERE username='manager@test.com'", Int::class.java))
+        } finally { jdbc.update("DELETE FROM store_accounts WHERE username='manager@test.com'") }
+    }
+
     @Test @Order(1) fun `真實資料庫建立帳號雜湊及重複失敗`() {
         val hash = jdbc.queryForObject("SELECT password_hash FROM store_accounts WHERE username='s005-manager'", String::class.java)!!
         assertTrue(hash.startsWith("$" + "2"))
