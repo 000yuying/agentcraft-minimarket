@@ -43,6 +43,8 @@
 
 ## 本機啟動
 
+容器正式設定與本機驗證請見 [Docker 部署說明](docs/deployment/docker.md)。
+
 需要 Java 21、Node.js 22.12 以上、PostgreSQL 與 `psql`。以下從 Repo 根目錄執行：
 
 1. 複製環境檔並安裝前端測試與工具依賴：

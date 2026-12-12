@@ -49,7 +49,6 @@ Ktor 維持技術試作；Android、資料庫與 HTTP 驗收另列，未合併�
 
 技術驗收（2026-12-07）：離線單元建置 20 項、專用 PostgreSQL 整合 32 項、Docker Testcontainers 完整建置均通過；本機預覽以 curl 實測建帳 CLI、登入成功／失敗、店長調庫存、店員唯讀與偽造 403、CSRF、登出 Session 失效及限流皆符合預期。首次整合測試發現無 Accept 標頭的匿名後台回 403，已修正後重跑通過。未人工驗收、未推送、未合併及發布；詳見 [任務交接](ai/MINI-S005.md)。
 
-
 ## MINI-S006 介面改版（2026-12-07）
 
 在 feat/MINI-S006-ui-redesign 改寫購物頁、登入與後台，新增 tokens 深色模式、24 張商品圖（2026-12-08 由 SVG 改為 Unsplash 實拍照片，見 docs/photo-credits.md）、V4 分類／插圖／訂單狀態、店長依序推進狀態、6 分類 24 商品／40 訂單 seed 與 Playwright 驗證腳本。API／OpenAPI 及資料庫整合測試同步更新；未 commit、push、合併或發布。
@@ -69,6 +68,12 @@ MINI-S007 提交受沙箱 index.lock 寫入限制阻擋，尚未建立 commit；
 ## MINI-S008 面試作品說明（2026-12-08）
 
 根 README 改為面向面試官的專案目的、功能、技術實作、啟動、測試與限制說明；原文全文保留於 docs/development-log.md。未產生截圖，未修改程式、測試或設定。兩項既有工程規範檢查及差異格式檢查通過，未重跑產品測試。未建立 commit、合併或發布。Portal 全域進度不在可寫範圍，尚未同步；交接依 [MINI-S008 紀錄](ai/MINI-S008.md) 人工同步。
+
+## MINI-S009 正式環境容器化（2026-12-09）
+
+於 feat/MINI-S009-docker 新增多階段 JDK／JRE 21 非 root 映像、production profile、PostgreSQL 18 本機驗證 Compose、祕密空白範本與部署文件。前端靜態資產直接包入 JAR；Flyway 啟動遷移、不自動 seed，app 僅發布 loopback 並限制 768MB。既有本機開發方式、產品邏輯及 CI 不變。
+
+兩項規範檢查、差異格式與 deploy/.env 忽略檢查通過。指定離線 Gradle test 在 wrapper 鎖檔遭沙箱拒絕，未進入編譯。Docker／網路／commit 依任務限制未執行；容器與 HTTPS 驗證待 Claude 沙箱外執行。未合併或部署，Portal 全域進度因範圍限制未同步，交接詳見 [任務紀錄](ai/MINI-S009.md) 與 [部署文件](deployment/docker.md)。
 
 ## MINI-S010 示範店長帳號 seed（2026-12-09）
 
