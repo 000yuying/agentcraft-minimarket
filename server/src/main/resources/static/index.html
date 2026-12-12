@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="/tokens.css">
 <link rel="stylesheet" href="/store.css">
 <script src="/store.js" defer></script>
+<script type="module" src="/demo.js"></script>
+<link rel="stylesheet" href="/demo.css">
 </head>
 <body>
 <div class="shell">
@@ -17,6 +19,7 @@
   <input id="search" type="search" placeholder="搜尋商品，例如：濾掛咖啡" autocomplete="off">
   <button type="submit">搜尋</button>
  </form>
+ <a href="/#lookup" class="btn">查訂單</a>
  <button id="open-cart" type="button" class="cart-button">購物車 <span class="tag tag-brand num" data-count>0</span> <b class="num" data-cart-total>$ 0</b></button>
 </header>
 <div class="shop">
@@ -41,7 +44,7 @@
   </section>
  </main>
 </div>
-<footer class="footer"><a href="/admin">店家後台</a><details><summary>關於此示範</summary><p>本機示範商店，不提供付款與配送。金額與庫存以伺服器為準；訂單識別碼是查詢憑證，請妥善保管。</p></details></footer>
+<footer class="footer"><a href="/#lookup">查訂單</a><a href="/admin">店家後台</a><details><summary>關於此示範</summary><p>本機示範商店，不提供付款與配送。金額與庫存以伺服器為準；訂單識別碼是查詢憑證，請妥善保管。</p></details></footer>
 </div>
 <dialog id="cart-dialog" class="drawer" aria-labelledby="cart-title">
  <section id="cart" tabindex="-1">

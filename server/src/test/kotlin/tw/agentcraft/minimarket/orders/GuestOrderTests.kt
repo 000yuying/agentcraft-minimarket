@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 @Tag("integration")
 @EnabledIfEnvironmentVariable(named="MINI_TEST_DATABASE_URL", matches=".+")
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties=["minimarket.throttle.orders-per-minute=1000"])
 class GuestOrderTests {
     companion object {
         @JvmStatic @DynamicPropertySource

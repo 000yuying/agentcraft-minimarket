@@ -19,18 +19,25 @@ class PasswordConfiguration {
 
 @Configuration
 @Profile("!account-cli")
-class StoreSecurity {
+class StoreSecurity(
+    private val settings: tw.agentcraft.minimarket.demo.DemoSettings,
+    private val jdbc: org.springframework.jdbc.core.JdbcTemplate,
+    private val transactionManager: org.springframework.transaction.PlatformTransactionManager,
+    @org.springframework.beans.factory.annotation.Value("\${minimarket.throttle.orders-per-minute:10}") private val ordersPerMinute: Int,
+    @org.springframework.beans.factory.annotation.Value("\${minimarket.throttle.writes-per-minute:60}") private val writesPerMinute: Int
+) {
     @Bean fun security(http: HttpSecurity): SecurityFilterChain {
         val throttle = LoginThrottle()
+        val sessions = tw.agentcraft.minimarket.demo.DemoSessions(settings, jdbc, org.springframework.transaction.support.TransactionTemplate(transactionManager))
         http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders") }
         http.authorizeHttpRequests {
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/index.html", "/store.js", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
+                .requestMatchers("/", "/index.html", "/store.js", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
                 .requestMatchers("/admin/stock", "/admin/orders/*/status").hasRole("MANAGER").anyRequest().authenticated()
         }
         http.formLogin {
             it.loginPage("/login")
-                .successHandler { request, response, _ -> throttle.succeeded(request.remoteAddr); response.sendRedirect("/admin") }
+                .successHandler { request, response, _ -> sessions.signedIn(request); throttle.succeeded(request.remoteAddr); response.sendRedirect("/admin") }
                 .failureHandler { request, response, _ -> throttle.failed(request.remoteAddr); response.sendRedirect("/login?error") }
         }
         val apiEntryPoint = Http403ForbiddenEntryPoint()
@@ -42,6 +49,8 @@ class StoreSecurity {
             }
         }
         http.logout { it.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("JSESSIONID") }
+        http.addFilterBefore(tw.agentcraft.minimarket.demo.WriteThrottle(ordersPerMinute, writesPerMinute), UsernamePasswordAuthenticationFilter::class.java)
+        http.addFilterBefore(sessions, UsernamePasswordAuthenticationFilter::class.java)
         http.addFilterBefore(throttle, UsernamePasswordAuthenticationFilter::class.java)
         return http.build()
     }

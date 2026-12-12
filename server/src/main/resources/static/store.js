@@ -124,3 +124,15 @@ $('order-id').value=storage.get('mini-last-order')||'';
 $('lookup-form').onsubmit=async e=>{e.preventDefault();const id=$('order-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){$('lookup-message').textContent='識別碼格式不正確，請貼上完整的訂單識別碼。';return;}$('lookup-message').textContent='查詢中…';$('lookup-result').innerHTML='';try{const order=await api(`/api/orders/${id}`);renderOrder($('lookup-result'),order);$('lookup-message').textContent='已找到訂單';}catch(error){$('lookup-message').textContent=message(error);}};
 renderCart();
 loadProducts().then(()=>{if(cart.length)requote();});
+
+function showLookupPage() {
+ const lookup = location.hash === '#lookup';
+ document.querySelector('.shop').classList.toggle('lookup-page', lookup);
+ document.querySelector('.shop > .categories').hidden = lookup;
+ for (const id of ['promo', 'products', 'catalog-message']) document.getElementById(id).classList.toggle('lookup-page-hidden', lookup);
+ document.querySelector('.list-head').classList.toggle('lookup-page-hidden', lookup);
+ document.getElementById('lookup').hidden = !lookup;
+ if (lookup) document.getElementById('order-id').focus();
+}
+window.addEventListener('hashchange', showLookupPage);
+showLookupPage();

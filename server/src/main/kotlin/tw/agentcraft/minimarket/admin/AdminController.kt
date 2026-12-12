@@ -28,7 +28,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         return "<input type=hidden name='${escape(token.parameterName)}' value='${escape(token.token)}'>"
     }
     private fun money(value: Number) = "$ " + NumberFormat.getNumberInstance(Locale.TAIWAN).format(value)
-    private fun page(title: String, body: String) = "<!doctype html><html lang=\"zh-Hant-TW\"><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}－MiniMarket 店家後台</title><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/admin.css></head><body>$body</body></html>"
+    private fun page(title: String, body: String) = "<!doctype html><html lang=\"zh-Hant-TW\"><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}－MiniMarket 店家後台</title><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/admin.css><link rel=stylesheet href=/demo.css><script type=module src=/demo.js></script></head><body>$body</body></html>"
     private fun status(value: String) = when(value) { "NEW" -> "info" to "新訂單"; "PREPARING" -> "warning" to "備貨中"; else -> "success" to "已完成" }
     private fun badge(value: String): String { val (kind, text) = status(value); return "<span class='tag tag-$kind'>${if(value == "COMPLETED") "✓" else "●"} $text</span>" }
 

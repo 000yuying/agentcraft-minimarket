@@ -23,6 +23,10 @@ services:
       dockerfile: Dockerfile
     environment:
       SPRING_PROFILES_ACTIVE: production
+      MINIMARKET_DEMO_MODE: ${MINIMARKET_DEMO_MODE:-false}
+      MINIMARKET_DEMO_PASSWORD: ${MINIMARKET_DEMO_PASSWORD:-}
+      MINIMARKET_DEMO_RESET_MINUTES: ${MINIMARKET_DEMO_RESET_MINUTES:-60}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       APP_PORT: ${APP_PORT:-8140}
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?請填寫 deploy/.env}
       DATABASE_USERNAME: ${POSTGRES_USER:?請填寫 deploy/.env}
