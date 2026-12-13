@@ -15,9 +15,27 @@ async function api(path, body, key) {
 }
 function message(error) {return error.name==='TimeoutError'?'連線逾時，請稍後重試。':error instanceof TypeError?'無法連接商店，請檢查連線後重試。':error.message;}
 const safePhoto = p => p?.illustration && /^\/products\/[a-z0-9-]+\.webp$/.test(p.illustration) ? p.illustration : null;
-const image = p => safePhoto(p) ? `<img src="${safePhoto(p)}" alt="" loading="lazy" decoding="async" width="600" height="600">` : '<span class="placeholder" aria-hidden="true">□</span>';
+// 分類圖示只使用既有文字色，不依賴外部圖片。
+const categoryPaths = {
+ '茶葉': 'M5 19C5 9 11 4 20 4c0 9-5 15-15 15Zm0 0L16 8',
+ '咖啡': 'M4 7h12v9a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7Zm12 1h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2',
+ '零食': 'M6 3h12l-1 5 2 13H5L7 8 6 3Zm1 5h10M9 12h6m-6 4h6',
+ '飲品': 'M6 7h12l-2 14H8L6 7Zm6 0 2-5h4M7 11h10',
+ '調味料': 'M9 3h6v4l3 4v10H6V11l3-4V3Zm0 4h6M6 14h12',
+ '日用品': 'M7 8h10v13H7V8Zm3 0V4h7m-7-2h6m1 2h3',
+};
+function imageFallback(p) {
+ const path = (Object.hasOwn(categoryPaths,p?.category) ? categoryPaths[p.category] : null) || 'M4 7h16v14H4V7Zm0 0 8-4 8 4M12 7v14';
+ return `<span class="image-fallback" role="img" aria-label="${escape(p?.name || '商品')}：商品圖片準備中"${safePhoto(p)?' hidden':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg><span>商品圖片準備中</span></span>`;
+}
+const image = p => (safePhoto(p) ? `<img src="${safePhoto(p)}" alt="${escape(p.name)}" loading="lazy" decoding="async" width="600" height="600">` : '') + imageFallback(p);
 function guardImages(root) {
- root.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{const placeholder=Object.assign(document.createElement('span'),{textContent:'□',className:'placeholder'});placeholder.setAttribute('aria-hidden','true');img.replaceWith(placeholder);},{once:true}));
+ root.querySelectorAll('img').forEach(img=>{
+  const fallback = img.nextElementSibling;
+  const showFallback = () => {fallback.hidden=false;img.remove();};
+  img.addEventListener('error',showFallback,{once:true});
+  if(img.complete && img.naturalWidth===0) showFallback();
+ });
 }
 const query = () => $('search').value.trim().toLocaleLowerCase();
 
