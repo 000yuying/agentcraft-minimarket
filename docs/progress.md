@@ -98,3 +98,7 @@ README 改為「使用說明（新手友善版）」，指令、埠號、路由�
 於 `feat/MINI-S015-product-image` 為缺圖與載入失敗加入六種分類 SVG、通用備援及「商品圖片準備中」，補商品名稱 alt，保留固定比例與 lazy。seed 的海鹽與純芝麻油網址與檔案均存在；現場空白的資料／請求原因待原環境查核。未修改頁首、後台登入或 `/api/demo`。
 
 Node 10 項、JavaScript 語法、兩項規範與差異格式檢查通過；無獨立前端 typecheck／build，離線 Gradle 因 wrapper 鎖檔權限遭阻，沙箱外申請被拒，未編譯。依模式 B 未跑瀏覽器、截圖及資料庫整合，390px 實際驗收待規劃 AI 執行。未 commit 或 push；Portal 全域進度超出可寫範圍，請接手者同步。詳見 [MINI-S015 交接](ai/MINI-S015.md)。
+
+## MINI-S018 README 與公開示範站現況對齊（2026-12-13）
+
+README 不再寫「只在本機示範、尚未部署」：開頭、「三、目前狀態與限制」與容器說明改為與公開示範站一致；結尾過時的「公開示範模式」（environment 核准、DEPLOY_* Secret、FlowERP 路徑）改寫為「四、公開示範站」，只留訪客與維運重點，主機細節指向 Infrastructure 部署文件；技術組成表補上 release workflow，Flyway 更正為 V1～V6。僅修改文件；截圖早於 MINI-S017，未重拍。詳見 [MINI-S018 交接](ai/MINI-S018.md)。
