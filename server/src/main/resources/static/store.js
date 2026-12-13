@@ -66,7 +66,7 @@ function renderPromo() {
 function card(p) {
  const sold = p.stock===0, low = !sold && p.stock<=LOW_STOCK;
  const tag = sold ? '<span class="tag tag-danger">已售完</span>' : low ? `<span class="tag tag-warning">剩 ${p.stock} 件</span>` : '';
- const button = sold ? `<button type="button" class="btn" disabled>已售完</button>` : `<button type="button" class="btn btn-primary" data-add="${p.id}" aria-label="將${escape(p.name)}加入購物車" ${busy?'disabled':''}>加入購物車</button>`;
+ const button = sold ? `<button type="button" class="btn" disabled>已售完</button>` : `<button type="button" class="btn" data-add="${p.id}" aria-label="將${escape(p.name)}加入購物車" ${busy?'disabled':''}>加入購物車</button>`;
  return `<article class="product${sold?' sold':''}" data-product="${p.id}">${tag}<div class="art">${image(p)}</div><span class="category">${escape(p.category)}</span><h3>${escape(p.name)}</h3><div class="price-row"><span class="price num">${money(p.unitPrice)}</span><span class="stock num">庫存 ${p.stock}</span></div>${button}</article>`;
 }
 function renderProducts() {
