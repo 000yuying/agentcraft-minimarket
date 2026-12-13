@@ -1,6 +1,6 @@
 # MiniMarket 使用說明
 
-MiniMarket 是一個給小型商店使用的購物網站，目前在「自己電腦本機」執行與示範。
+MiniMarket 是一個給小型商店使用的購物網站。可以在自己的電腦本機執行，也有一個公開示範站，訪客不用安裝就能試逛商品、下單與登入後台（見「四、公開示範站」）。
 顧客不用註冊就能逛商品、下訂單；店長與店員則在後台查看訂單與庫存。
 
 它可以幫你：
@@ -11,9 +11,9 @@ MiniMarket 是一個給小型商店使用的購物網站，目前在「自己電
 - 多人同時搶購時，不會賣出超過庫存的數量；重複按下送出也不會產生兩筆訂單。
 - 讓店長在後台推進訂單狀態、修改庫存；店員只能查看。
 
-> **重要原則：** MiniMarket 目前是作品與練習專案，**還沒有正式上線**，也**不會**收款或安排配送。
+> **重要原則：** MiniMarket 目前是作品與練習專案，**還沒有作為正式商店營運**，也**不會**收款或安排配送。
 > 金額與庫存一律以伺服器計算為準，前端畫面送來的價格不會被採用。
-> 沒有預設帳號密碼；帳號由你自己建立，示範帳號的密碼也必須由你的環境變數提供。
+> 本機沒有預設帳號密碼；帳號由你自己建立，示範帳號的密碼也必須由你的環境變數提供。公開示範站則會在登入頁提供共用的示範帳號（見「四、公開示範站」）。
 
 ---
 
@@ -178,18 +178,44 @@ npm run dev:store
 
 ## 三、目前狀態與限制
 
-- 購物頁與店長後台已完成，並由本人親自操作驗收；目前只在本機示範，尚未正式上線。
+- 購物頁與店長後台已完成，並由本人親自操作驗收；可在本機執行，另有公開示範站供試用（見「四、公開示範站」），尚未作為正式商店營運。
 - **Android App 還沒開始開發。** 規劃使用 Jetpack Compose（Android 官方的畫面開發工具），目前沒有任何 Android 專案。
 - 沒有付款與配送，不是可以直接營運的電商網站。
 - 沒有會員，訂單只靠識別碼查詢。
 - 登入次數限制與登入狀態只存在程式記憶體中，重新啟動就會清空；尚未驗證多台伺服器同時運作與正式流量。
-- 正式上線用的容器（Docker，把程式和執行環境打包在一起的工具）設定已完成，並在本機實測；還沒有真正部署，也還沒透過正式 HTTPS 網址完整驗證。做法見[Docker 部署說明](docs/deployment/docker.md)。
+- 容器（Docker，把程式和執行環境打包在一起的工具）設定已完成，公開示範站就是用這套容器部署；正式營運環境（prod）尚未部署。容器做法見[Docker 部署說明](docs/deployment/docker.md)。
 - 無障礙自動檢查（axe）還沒完成；過去的測試結果不代表每次修改後都重新通過。
+- README 的畫面截圖拍攝於 MINI-S017 介面改版之前，顏色與部分版面可能和目前畫面略有不同。
 - 商品照片的來源與授權見[商品照片授權紀錄](docs/photo-credits.md)；進度見[專案進度](docs/progress.md)。
 
 ---
 
-## 四、給開發者：技術組成與設計重點
+## 四、公開示範站
+
+公開示範站讓沒有安裝環境的人也能直接試用購物與後台。示範站網址由專案負責人另行提供，本文件不列出。
+
+### 1. 訪客怎麼試用
+
+1. 打開示範站，畫面最上方會一直提示「這是示範環境，資料每 60 分鐘重置；請勿輸入真實資料，也不會實際收款或出貨。」
+2. 購物頁的操作和本機版相同，請參考「二、日常怎麼操作？」。訂單不會真的收款或出貨。
+3. 到登入頁，「試用示範帳號」會列出店長（`manager@test.com`，可推進訂單狀態與調整庫存）與店員（`staff@test.com`，只能查看）。點一下就會帶入帳號密碼，密碼不會直接顯示在畫面上。
+
+**請注意：**
+
+- 示範帳號是所有訪客共用的，請不要輸入任何真實資料。
+- 伺服器每小時重置一次：清除全部訂單、商品與帳號，重建示範商品、40 筆範例訂單與兩個示範帳號；重置後已登入的人需要重新登入，之前的訂單識別碼也會查不到。
+- 為了避免被大量灌單，同一個來源每分鐘最多下 10 筆訂單；登入連續失敗 5 次會暫停 15 分鐘。超過限制時伺服器回應 429（請求太頻繁）。
+
+### 2. 示範站怎麼運作（給維運者）
+
+- **示範模式預設關閉**：設定 `MINIMARKET_DEMO_MODE=true` 與 `MINIMARKET_DEMO_PASSWORD`（至少 12 字元、UTF-8 不超過 72 bytes）才會開啟；關閉時 `GET /api/demo` 回 404，登入頁就不顯示示範帳號。`MINIMARKET_DEMO_RESET_MINUTES`（預設 60）只用於畫面顯示，不會自動建立排程。
+- **只用可清除的資料庫**：示範模式要求資料庫名稱含以 `_` 或 `-` 分隔的 `demo`（例如 `minimarket_demo`），不可存放真實資料。這和本機的 `MINI_DEMO_PASSWORD` 建帳流程分開，後者仍禁止在正式環境執行。
+- **資料重置**：由主機排程每小時以 `--reset-demo` 參數執行一次重置；必須同時符合示範模式、資料庫名稱與密碼三個條件才會執行，失敗時整筆回復。
+- **真實訪客 IP**：`TRUSTED_PROXIES` 只填 Cloudflare Tunnel 轉送到 app 的實際來源位址；未設定時忽略代理標頭，`*` 或不合法的值會阻止啟動。限流計數存在單一 app 的記憶體中，重啟會清除。
+- **部署**：由 GitHub Actions 的「建置映像」workflow（[`release.yml`](.github/workflows/release.yml)）手動觸發：在 Run workflow 選 `target` 為 `dev`，而且只能從 develop 分支執行。workflow 先建置映像推到 GHCR，再透過 Cloudflare Access 的 SSH 連到主機，主機只接受「產品名稱＋版本 SHA」這一種部署指令。合併 PR 不會自動部署。
+- 主機設定檔、資料庫與網路設定、部署腳本與重置排程見 Infrastructure 的部署文件；`deploy/compose.yaml` 仍只供本機開發驗證使用。
+
+## 五、給開發者：技術組成與設計重點
 
 正式後端在 `server/`；`backend/` 是早期 Ktor 技術試作，只保留作紀錄。
 
@@ -202,7 +228,7 @@ npm run dev:store
 | 購物頁與後台 | HTML、CSS、原生 JavaScript，由 Spring Boot 直接提供，不需要前端建置 |
 | 正式環境容器 | Docker 多階段建置、Java 21 執行映像、本機驗證用 PostgreSQL 18 |
 | 測試 | JUnit、Spring Boot Test、Testcontainers（測試時自動開臨時資料庫容器）、Playwright（自動操作瀏覽器）、Node.js 內建測試工具、Postman |
-| 自動檢查 | GitHub Actions：Spring Boot 測試與 JAR 建置、共用工程規範檢查 |
+| 自動檢查與部署 | GitHub Actions：Spring Boot 測試與 JAR 建置、共用工程規範檢查；`release.yml` 在 PR 時只建置映像，合併到 develop／main 後推到 GHCR，並可手動觸發部署到示範站 |
 
 ### 設計重點
 
@@ -213,14 +239,14 @@ npm run dev:store
 | 重按送出不能重複下單 | 請求帶 `Idempotency-Key`（重送識別）；同一識別先取得資料庫鎖，相同內容回傳原訂單，不同內容拒絕 | [`OrderService.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/OrderService.kt)、[`store.js`](server/src/main/resources/static/store.js) |
 | 權限不能只靠藏按鈕 | Spring Security 限制只有店長能改庫存與訂單狀態；後台表單帶 CSRF 權杖（防止別的網站冒用你的登入狀態） | [`StoreSecurity.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/orders/StoreSecurity.kt) |
 | 訂單狀態不能跳級或倒退 | 更新時同時比對目前狀態，只有符合前一步才會成功 | [`AdminController.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/admin/AdminController.kt) |
-| 資料庫結構變更要可追蹤 | 用 Flyway 版本化 SQL（V1～V5）演進商品、訂單、帳號與狀態欄位 | [`migration/`](server/src/main/resources/db/migration/) |
+| 資料庫結構變更要可追蹤 | 用 Flyway 版本化 SQL（V1～V6）演進商品、訂單、帳號、狀態欄位與示範重置用的登入世代 | [`migration/`](server/src/main/resources/db/migration/) |
 | API 文件和實際程式可能對不上 | 不連資料庫的測試會把 OpenAPI 規格（描述 API 的標準格式）和實際路由雙向比對 | [`OpenApiContractTests.kt`](server/src/test/kotlin/tw/agentcraft/minimarket/OpenApiContractTests.kt)、[`minimarket.json`](postman/specs/minimarket.json) |
 | 示範帳號不能誤建到正式環境 | 建帳腳本與 Java 程式兩層檢查：拒絕正式環境、只允許本機專用資料庫；密碼只從環境變數讀取 | [`create-account.mjs`](scripts/create-account.mjs)、[`AccountCommand.kt`](server/src/main/kotlin/tw/agentcraft/minimarket/admin/AccountCommand.kt) |
 | 正式環境不能洩漏錯誤細節 | production 設定隱藏錯誤訊息與堆疊、登入 Cookie 只走 HTTPS；容器以非管理者身分執行，只開放本機埠 | [`application-production.properties`](server/src/main/resources/application-production.properties)、`Dockerfile`、[`compose.yaml`](deploy/compose.yaml) |
 
 ---
 
-## 五、驗證與測試
+## 六、驗證與測試
 
 ### 1. 一般開發檢查
 
@@ -254,32 +280,10 @@ Gradle 指令加了 `--offline`，第一次執行前要先完成「一、第一�
 
 ---
 
-## 六、開發方式與詳細紀錄
+## 七、開發方式與詳細紀錄
 
 本專案由 AI Agent 協作開發，每次修改都經過本人檢查程式與測試結果後才合併。
 
 - 先前版本的 README 原文與操作驗收細節：[開發紀錄](docs/development-log.md)
 - 每項任務的交接紀錄：[docs/ai/](docs/ai/)
 - 後端框架選擇：[Spring Boot 決策紀錄](docs/adr/spring-boot.md)
-
-## 公開示範模式
-
-這個模式供訪客試用，會公開示範帳密。請使用獨立、可全部清除的資料庫，名稱須含以 `_` 或 `-` 分隔的 `demo`，例如 `minimarket_demo`。不存放真實資料，也不會實際收款或出貨。
-
-設定 `MINIMARKET_DEMO_MODE=true` 與 `MINIMARKET_DEMO_PASSWORD`（至少 12 字元、UTF-8 不超過 72 bytes）。店長為 `manager@test.com`，可看訂單、推進狀態及調整庫存；店員為 `staff@test.com`，只能查看。登入頁可點選角色帶入帳密，密碼不直接顯示。`GET /api/demo` 提供帳號與合格的示範密碼，禁止快取；關閉模式時回 404。舊的 `MINI_DEMO_PASSWORD` 建帳流程仍保留原有正式環境防護，與此模式分開。
-
-示範主機的設定檔放在 Infrastructure Repo 的 `deploy/server/minimarket/compose.yaml`（主機上為 `/opt/stacks/minimarket/compose.yaml`），僅有 app，連接既有外部網路 `db_net`、`web_net`，資料庫主機名稱為 `postgres`，不發布主機埠。Cloudflare Tunnel 的 cloudflared 容器應連上 `web_net`，轉送到 `http://app:8140`；PostgreSQL 由主機共用服務提供。`deploy/compose.yaml` 仍供本機開發驗證使用。
-
-從 `deploy/.env.example` 複製設定到主機的受保護環境檔；不得提交密碼。主機 `.env` 的 `MINIMARKET_TAG` 是目前上線版本的 Git 短 SHA；之後的部署由 GitHub Actions 手動觸發（Run workflow 選 dev），主機的部署腳本會從 GHCR 拉映像、更新版本並等健康檢查，失敗就換回原版本。執行重置：
-
-```sh
-docker compose -f /opt/stacks/minimarket/compose.yaml run --rm --no-deps app --reset-demo
-```
-
-成功會列出商品、庫存、訂單與帳號筆數及耗時；失敗會以非零狀態結束。三個閘門是示範模式、實際連線資料庫名稱與密碼。重置會清除全部訂單、明細、商品及帳號，再建立與本機 `npm run seed:demo` 相同的示範商品（`server/src/main/resources/demo/catalog.json`）、40 筆範例訂單（不扣庫存）與兩個帳號，讓所有既有登入 Session 與 CSRF token 失效；沒有持久 token 或伺服器端購物車資料表。訪客瀏覽器內的購物車仍會在結帳時重新計價。資料庫交易鎖會讓重置與下單、已登入操作互斥；失敗時整筆回復。
-
-主機須以 cron 或 systemd timer 每小時執行上述重置命令，並保存退出狀態與日誌。例如 cron 使用 `0 * * * *`，命令中的工作目錄、compose 路徑及 env 路徑應改為主機實際絕對路徑。首次開站前先重置一次。`MINIMARKET_DEMO_RESET_MINUTES=60` **只用於顯示**，不會自動建立排程；修改頻率須同步修改主機排程。重置容器有 768 MiB 上限，與 app 同時執行的主機記憶體需求須另行量測。
-
-`TRUSTED_PROXIES` 僅填 cloudflared 到 app 的實際來源 IP 或 CIDR（逗號分隔）；未設定就忽略代理標頭，`*` 與非法值會阻止啟動。請固定 Tunnel 容器位址，避免信任整個共用網段。應用程式由右向左辨識可信代理鏈，再交給 Spring 處理；部署前務必確認 Cloudflare 清理／追加 `X-Forwarded-For` 的實際行為。登入沿用每 IP 5 次失敗後暫停 15 分鐘，暫停時回 429；訪客下單每 IP 每分鐘 10 次，其他需登入的寫入每 IP 每分鐘 60 次，超過回 429。限流存在單一 app 記憶體中，重啟會清除；增加 app 副本前須改成共用計數。
-
-Release workflow 的手動 `target` 可選 `none`／`dev`／`prod`；`none` 只建置，選擇部署環境才會用 SSH 呼叫 `minimarket <短 SHA 標籤>`。主機部署入口、GitHub environment 核准、Secret 與 Tunnel／重置排程須由部署負責人備妥。FlowERP 參考路徑目前不存在，本輪的 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_SSH_KEY`、`DEPLOY_PORT` 尚待與其實際命名核對，不能據此宣稱部署流程已驗收。詳見 [MINI-S014 交接](docs/ai/MINI-S014.md)。
