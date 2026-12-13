@@ -102,3 +102,7 @@ Node 10 項、JavaScript 語法、兩項規範與差異格式檢查通過；無�
 ## MINI-S018 README 與公開示範站現況對齊（2026-12-13）
 
 README 不再寫「只在本機示範、尚未部署」：開頭、「三、目前狀態與限制」與容器說明改為與公開示範站一致；結尾過時的「公開示範模式」（environment 核准、DEPLOY_* Secret、FlowERP 路徑）改寫為「四、公開示範站」，只留訪客與維運重點，主機細節指向 Infrastructure 部署文件；技術組成表補上 release workflow，Flyway 更正為 V1～V6。僅修改文件；截圖早於 MINI-S017，未重拍。詳見 [MINI-S018 交接](ai/MINI-S018.md)。
+
+## MINI-S019 改版後重拍截圖（2026-12-13）
+
+MINI-S017 介面改版已合併，重拍 README 的購物頁與店長訂單後台截圖（1440×900、淺色主題、本機示範資料），並移除 README 中「截圖早於 MINI-S017」的說明。另產出 Portal 作品集圖片與加入購物車預覽影片，交由 Portal 任務替換，本 Repo 不收錄。只換圖片與文件，未修改程式。詳見 [MINI-S019 交接](ai/MINI-S019.md)。
