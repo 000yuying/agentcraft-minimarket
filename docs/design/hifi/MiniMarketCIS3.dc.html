@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>MiniMarket CIS 03 應用範例</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3,p{margin:0}
+.mm-stripes{background:repeating-linear-gradient(90deg,#A63F2A 0 48px,#F2C7B6 48px 96px)}
+.mm-scallop{background:radial-gradient(circle at 24px 0,#A63F2A 23px,transparent 24px) 0 0/96px 24px repeat-x,radial-gradient(circle at 72px 0,#F2C7B6 23px,transparent 24px) 0 0/96px 24px repeat-x}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1160px; box-sizing: border-box; padding: 64px 72px; background: #F1EADF; color: #2B231D; font-family: 'Noto Sans TC', sans-serif; display: flex; flex-direction: column; gap: 32px">
+<header style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1px solid #2B231D; padding-bottom: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #A63F2A">MINIMARKET IDENTITY · 03</span><h1 style="font-size: 32px; font-weight: 700">應用範例</h1></div>
+<span style="font-family: Inter, sans-serif; font-size: 13px; color: #6B5D4F">v1.0 · 2026-12</span>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+<figure style="grid-column: span 8; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 380px; border-radius: 20px; background: #D9CDBB; position: relative; overflow: hidden">
+<div style="position: absolute; left: 60px; right: 60px; top: 70px; height: 92px; border-radius: 6px 6px 0 0; background: #2B231D; display: flex; align-items: center; justify-content: center; gap: 18px">
+<span style="font-family: Fraunces, serif; font-size: 52px; font-weight: 600; letter-spacing: -0.03em; color: #FAF6EF">MiniMarket</span>
+<span style="width: 1px; height: 40px; background: #6B5D4F"></span>
+<span style="font-size: 18px; letter-spacing: 0.3em; color: #E3D3B8">巷口的茶與日常雜貨</span>
+</div>
+<div class="mm-stripes" style="position: absolute; left: 60px; right: 60px; top: 162px; height: 54px"></div>
+<div class="mm-scallop" style="position: absolute; left: 60px; right: 60px; top: 216px; height: 24px"></div>
+<div style="position: absolute; left: 60px; right: 60px; top: 240px; bottom: 0; background: #FAF6EF; display: grid; grid-template-columns: 1fr 160px 1fr; gap: 0">
+<div style="margin: 30px 24px 0 40px; border: 6px solid #2B231D; border-bottom: 0; background: #E9DFCF"></div>
+<div style="margin-top: 22px; border: 6px solid #2B231D; border-bottom: 0; background: #A63F2A"></div>
+<div style="margin: 30px 40px 0 24px; border: 6px solid #2B231D; border-bottom: 0; background: #E9DFCF"></div>
+</div>
+</div>
+<figcaption style="font-size: 13px; color: #4D3F33">店面招牌：墨褐招牌板＋條紋遮雨棚，門用陶土紅，是整條街最好認的一扇門。</figcaption>
+</figure>
+
+<figure style="grid-column: span 4; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 380px; border-radius: 20px; background: #FAF6EF; display: flex; align-items: center; justify-content: center">
+<div style="position: relative; width: 210px; height: 270px; margin-top: 40px; background: #E3D3B8; border-radius: 4px 4px 8px 8px; box-shadow: inset -24px 0 0 rgba(43,35,29,0.06), 0 18px 30px -18px rgba(43,35,29,0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px">
+<span style="position: absolute; top: -46px; width: 84px; height: 64px; border: 7px solid #8F7A5E; border-bottom: 0; border-radius: 42px 42px 0 0; box-sizing: border-box"></span>
+<svg width="72" height="72" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="#2B231D"/><path d="M6 10h9v9H6z" fill="#A63F2A"/><path d="M15 10h9v9h-9z" fill="#F2C7B6"/><path d="M24 10h9v9h-9z" fill="#A63F2A"/><path d="M33 10h9v9h-9z" fill="#F2C7B6"/><path d="M6 19a4.5 4.5 0 0 0 9 0z" fill="#A63F2A"/><path d="M15 19a4.5 4.5 0 0 0 9 0z" fill="#F2C7B6"/><path d="M24 19a4.5 4.5 0 0 0 9 0z" fill="#A63F2A"/><path d="M33 19a4.5 4.5 0 0 0 9 0z" fill="#F2C7B6"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="#2B231D" stroke-width="2.5"/><path d="M24 28v15" stroke="#2B231D" stroke-width="2.5"/></svg>
+<span style="font-family: Fraunces, serif; font-size: 30px; font-weight: 600; letter-spacing: -0.03em">MiniMarket</span>
+<span style="font-size: 11px; letter-spacing: 0.3em; color: #4D3F33">巷口的茶與日常雜貨</span>
+</div>
+</div>
+<figcaption style="font-size: 13px; color: #4D3F33">牛皮紙袋：直式組合置中，單色墨褐印刷，降低印刷成本。</figcaption>
+</figure>
+
+<figure style="grid-column: span 3; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 300px; border-radius: 20px; background: #FAF6EF; display: flex; align-items: center; justify-content: center">
+<svg width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="MiniMarket 圓形貼紙">
+<circle cx="110" cy="110" r="106" fill="#A63F2A"/>
+<circle cx="110" cy="110" r="92" fill="none" stroke="#FAF6EF" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path id="mmRing" d="M110 110m-76 0a76 76 0 1 1 152 0a76 76 0 1 1 -152 0" fill="none"/>
+<text font-family="Inter, sans-serif" font-size="14" font-weight="600" letter-spacing="4" fill="#FAF6EF"><textPath href="#mmRing">MINIMARKET · NEIGHBORHOOD GROCERY · SINCE 2014 ·</textPath></text>
+<g transform="translate(74 70) scale(1.5)"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="#FAF6EF"/><path d="M6 10h36v9H6z" fill="#F2C7B6"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" fill="#FAF6EF"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" fill="#F2C7B6"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" fill="#FAF6EF"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="#FAF6EF" stroke-width="2.5"/><path d="M24 28v15" stroke="#FAF6EF" stroke-width="2.5"/></g>
+</svg>
+</div>
+<figcaption style="font-size: 13px; color: #4D3F33">封口貼紙：店章造型，用在紙袋與宅配箱。</figcaption>
+</figure>
+
+<figure style="grid-column: span 5; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 300px; border-radius: 20px; background: #D9CDBB; display: flex; align-items: center; justify-content: center; gap: 22px">
+<div style="width: 250px; height: 150px; border-radius: 6px; background: #FAF6EF; box-shadow: 0 14px 24px -14px rgba(43,35,29,0.6); padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="#2B231D"/><path d="M6 10h9v9H6zM24 10h9v9h-9z" fill="#A63F2A"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" fill="#F2C7B6"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" fill="#A63F2A"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" fill="#F2C7B6"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="#2B231D" stroke-width="2.5"/><path d="M24 28v15" stroke="#2B231D" stroke-width="2.5"/></svg><span style="font-family: Fraunces, serif; font-size: 18px; font-weight: 600; letter-spacing: -0.02em">MiniMarket</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: #4D3F33"><b style="font-size: 14px; color: #2B231D">[店長姓名]　店長</b><span>[店家地址]</span><span style="font-family: Inter, sans-serif">[電話] · [LINE 官方帳號]</span></div>
+</div>
+<div style="width: 250px; height: 150px; border-radius: 6px; overflow: hidden; background: #A63F2A; box-shadow: 0 14px 24px -14px rgba(43,35,29,0.6); display: flex; flex-direction: column">
+<div class="mm-stripes" style="height: 30px; background-size: 60px 30px"></div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; letter-spacing: 0.3em; color: #FAF6EF">每週二、五 新貨到店</div>
+</div>
+</div>
+<figcaption style="font-size: 13px; color: #4D3F33">名片：正面米白放資訊，背面陶土紅加遮雨棚條紋。</figcaption>
+</figure>
+
+<figure style="grid-column: span 4; margin: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 300px; border-radius: 20px; background: #FAF6EF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px">
+<div style="display: flex; align-items: flex-end; gap: 20px">
+<div style="width: 112px; height: 112px; border-radius: 26px; background: #A63F2A; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 24px -14px rgba(166,63,42,0.8)"><svg width="80" height="80" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="#FAF6EF"/><path d="M6 10h36v9H6z" fill="#F2C7B6"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" fill="#FAF6EF"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" fill="#F2C7B6"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" fill="#FAF6EF"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="#FAF6EF" stroke-width="2.5"/><path d="M24 28v15" stroke="#FAF6EF" stroke-width="2.5"/></svg></div>
+<div style="width: 56px; height: 56px; border-radius: 13px; background: #18140F; display: flex; align-items: center; justify-content: center"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="#F3EADD"/><path d="M6 10h9v9H6zM24 10h9v9h-9z" fill="#EE8A6E"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" fill="#5A2A20"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" fill="#EE8A6E"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" fill="#5A2A20"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="#F3EADD" stroke-width="2.5"/><path d="M24 28v15" stroke="#F3EADD" stroke-width="2.5"/></svg></div>
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #A63F2A; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="7" rx="3" fill="#FAF6EF"/><path d="M6 12h36v9H6z" fill="#F2C7B6"/><rect x="10" y="27" width="28" height="16" rx="2" fill="none" stroke="#FAF6EF" stroke-width="4"/></svg></div>
+</div>
+<span style="font-family: Inter, sans-serif; font-size: 12px; color: #6B5D4F">App 圖示 · 深色模式 · 分頁圖示</span>
+</div>
+<figcaption style="font-size: 13px; color: #4D3F33">數位圖示：陶土紅底反白；深色模式改用亮一階的主色。</figcaption>
+</figure>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
