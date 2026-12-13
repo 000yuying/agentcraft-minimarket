@@ -92,3 +92,9 @@ README 改為「使用說明（新手友善版）」，指令、埠號、路由�
 ## MINI-S014 公開示範模式與部署流程（2026-12-12）
 
 於 `feat/MINI-S014-public-demo` 實作示範 API、公開雙角色帳密帶入、交易式重置與跨容器 Session 世代、代理來源驗證及 IP 限流、頁首查訂單入口，以及共用 PostgreSQL／Tunnel 的主機 Compose 與手動部署 job。未提交、推送、合併或部署。Node 測試 8 項與兩項規範檢查通過；Gradle 下載因 DNS 失敗，未進入編譯並依指示停止，後端測試與 JAR 建置未驗證。資料庫、瀏覽器、Docker、CI、實測記憶體待規劃 AI 驗證；FlowERP 參考路徑不存在，Secret 與映像切換慣例待核對。詳細指令、風險與交接見 [MINI-S014](ai/MINI-S014.md)。
+
+## MINI-S015 商品分類備援圖（2026-12-12）
+
+於 `feat/MINI-S015-product-image` 為缺圖與載入失敗加入六種分類 SVG、通用備援及「商品圖片準備中」，補商品名稱 alt，保留固定比例與 lazy。seed 的海鹽與純芝麻油網址與檔案均存在；現場空白的資料／請求原因待原環境查核。未修改頁首、後台登入或 `/api/demo`。
+
+Node 10 項、JavaScript 語法、兩項規範與差異格式檢查通過；無獨立前端 typecheck／build，離線 Gradle 因 wrapper 鎖檔權限遭阻，沙箱外申請被拒，未編譯。依模式 B 未跑瀏覽器、截圖及資料庫整合，390px 實際驗收待規劃 AI 執行。未 commit 或 push；Portal 全域進度超出可寫範圍，請接手者同步。詳見 [MINI-S015 交接](ai/MINI-S015.md)。
