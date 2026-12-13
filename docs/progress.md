@@ -110,3 +110,7 @@ MINI-S017 介面改版已合併，重拍 README 的購物頁與店長訂單後�
 ## MINI-S020 前端改版：小店首頁與 CIS 套用（2026-12-13）
 
 依本人核准的高保真畫板與 CIS1～4 撰寫規格：公告列、頁首（遮陽棚標誌＋Fraunces 外框化字標）、單一主要按鈕的 Hero、服務特色帶、店長推薦、常備商品、全部商品、免註冊查訂單與佔位頁尾；配色改為陶土紅 `#A63F2A` 系，預設淺色並可手動切換深色。保留既有購物車、下單、查單與後台功能及 API。詳見 [MINI-S020 規格](design/MINI-S020-frontend-redesign.md) 與 [MINI-S020 交接](ai/MINI-S020.md)。
+
+## MINI-S020 前端改版實作（2026-12-13）
+
+首頁、CIS、三態主題與後台品牌已實作，保留既有交易流程與 API。Node 19 項、Gradle 單元測試 34 項、bootJar、購物與後台 Playwright 流程（390／1280px）通過；Testcontainers 整合測試與 axe 未執行。待 Code Review 與人工驗收，未合併或部署。詳見 [MINI-S020 交接](ai/MINI-S020.md)。

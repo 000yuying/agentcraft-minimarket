@@ -42,25 +42,31 @@ const query = () => $('search').value.trim().toLocaleLowerCase();
 function renderCategories() {
  const names = [...new Set(products.map(p=>p.category))];
  const counts = Object.fromEntries(names.map(c=>[c, products.filter(p=>p.category===c).length]));
+ $('header-categories').innerHTML=['全部',...names].map(c=>`<a href="#catalog" data-category="${escape(c)}" ${c===category?'aria-current="true"':''}>${c==='全部'?'全部商品':escape(c)}</a>`).join('');
  $('categories').innerHTML = [['全部', products.length], ...names.map(c=>[c, counts[c]])].map(([c,n])=>`<button type="button" aria-pressed="${c===category}" data-category="${escape(c)}">${escape(c)}<span class="num" aria-hidden="true">${n}</span></button>`).join('');
 }
 
-// 主打與提示卡完全由商品資料推算，不寫死商品名稱。
-function renderPromo() {
- const inStock = products.filter(p=>p.stock>0);
- if(!inStock.length){$('promo').hidden=true;return;}
- const byStock = [...inStock].sort((a,b)=>a.stock-b.stock||a.id-b.id);
- const lowest = byStock[0];
- const rest = inStock.filter(p=>p.id!==lowest.id);
- const pool = rest.filter(p=>p.stock<=10).length ? rest.filter(p=>p.stock<=10) : (rest.length ? rest : inStock);
- const hero = [...pool].sort((a,b)=>b.unitPrice-a.unitPrice||a.id-b.id)[0];
- const cheapest = [...inStock].sort((a,b)=>a.unitPrice-b.unitPrice||a.id-b.id)[0];
- const heroStock = hero.stock<=10 ? `只剩 ${hero.stock} 件` : `現貨 ${hero.stock} 件`;
- $('promo').innerHTML = `<div class="hero"><div><div class="hero-kicker">本週主打・${escape(hero.category)}</div><div id="hero-title" class="hero-title">${escape(hero.name)}<br>${heroStock}</div><button type="button" class="btn hero-add" data-add="${hero.id}" aria-describedby="hero-title" ${busy?'disabled':''}>加入購物車 ${money(hero.unitPrice)}</button></div><div class="hero-art">${image(hero)}</div></div>
- <div class="tips"><div class="tip tip-warning"><div class="tip-label">快沒貨了</div><div class="tip-text">${escape(lowest.name)} 剩 ${lowest.stock} 件</div></div>
- <div class="tip tip-success"><div class="tip-label">${escape(cheapest.category)}最低價</div><div class="tip-text">${escape(cheapest.name)} <span class="num">${money(cheapest.unitPrice)}</span></div></div></div>`;
- $('promo').hidden=false;
- guardImages($('promo'));
+// 推薦與常備清單只呈現 API 實際回傳的商品。
+const picks = {
+ '/products/ethiopia-beans.webp':'淺焙，有柑橘和花香。我早上都手沖這支。',
+ '/products/oolong.webp':'辦公室回沖三次還很香，最好入門的一包。',
+ '/products/jasmine.webp':'花香很乾淨，冰鎮後加一點蜂蜜剛好。',
+ '/products/oriental.webp':'天然的蜜香，送長輩不會失手。',
+};
+const staples = ['/products/soy-sauce.webp','/products/sesame-oil.webp','/products/sea-salt.webp','/products/nuts.webp'];
+function curatedButton(p, compact=false) {
+ const quantity=cart.find(l=>l.productId===p.id)?.quantity||0;
+ const name=quantity&&!compact?`將${escape(p.name)}再加一件到購物車，目前 ${quantity} 件`:`將${escape(p.name)}加入購物車`;
+ return `<button type="button" class="btn ${compact?'':'pick-add'} ${quantity?'added':''}" data-add="${p.id}" aria-label="${name}" ${busy||p.stock===0?'disabled':''}>${p.stock===0?(compact?'售完':'已售完'):compact?'+':quantity?`✓ 已加入 ${quantity}`:'+ 加入'}</button>`;
+}
+function renderCurated() {
+ const selected=Object.keys(picks).map(path=>products.find(p=>p.illustration===path)).filter(Boolean);
+ const regular=staples.map(path=>products.find(p=>p.illustration===path)).filter(Boolean);
+ $('picks').hidden=!selected.length;$('staples').hidden=!regular.length;
+ $('all-products-link').textContent=`全部 ${products.length} 樣商品 →`;
+ $('picks-products').innerHTML=selected.map(p=>`<article class="product${p.stock===0?' sold':''}"><div class="art">${image(p)}${p.stock===0?'<span class="tag tag-danger">已售完</span>':p.stock<=LOW_STOCK?`<span class="tag tag-warning">剩 ${p.stock} 件</span>`:''}${curatedButton(p)}</div><div class="product-name"><h3>${escape(p.name)}</h3><span class="price num">${money(p.unitPrice)}</span></div><p class="review">「${picks[p.illustration]}」</p></article>`).join('');
+ $('staples-products').innerHTML=regular.map(p=>`<article class="staple${p.stock===0?' sold':''}"><div class="art">${image(p)}</div><div><h3>${escape(p.name)}</h3><p class="num">${money(p.unitPrice)}</p>${p.stock===0?'<span class="tag tag-danger">售完</span>':''}</div>${curatedButton(p,true)}</article>`).join('');
+ guardImages($('picks-products'));guardImages($('staples-products'));
 }
 
 function card(p) {
@@ -80,9 +86,9 @@ function renderProducts() {
 }
 async function loadProducts() {
  $('catalog-message').textContent='';
- const timer = setTimeout(()=>{$('products').innerHTML=Array.from({length:8},()=>'<div class="skeleton" aria-hidden="true"></div>').join('');$('catalog-message').textContent='商品載入中…';},300);
- try {products=await api('/api/products'); clearTimeout(timer);$('catalog-message').textContent='';renderPromo();renderProducts();renderCart();}
- catch(error) {clearTimeout(timer);$('products').innerHTML='';$('catalog-message').innerHTML=`<p class="danger">${escape(message(error))}</p><button id="retry-products" type="button" class="btn">重試</button>`;$('retry-products').onclick=loadProducts;}
+ const timer = setTimeout(()=>{$('products').innerHTML=Array.from({length:8},()=>'<div class="skeleton" aria-hidden="true"></div>').join('');$('catalog-message').textContent='商品載入中…';for(const id of ['picks-products','staples-products'])$(id).innerHTML=Array.from({length:4},()=>'<div class="skeleton" aria-hidden="true"></div>').join('');},300);
+ try {products=await api('/api/products'); clearTimeout(timer);$('catalog-message').textContent='';renderCurated();renderProducts();renderCart();}
+ catch(error) {clearTimeout(timer);$('picks').hidden=true;$('staples').hidden=true;$('products').innerHTML='';$('catalog-message').innerHTML=`<p class="danger">${escape(message(error))}</p><button id="retry-products" type="button" class="btn">重試</button>`;$('retry-products').onclick=loadProducts;}
 }
 function estimate() {return cart.reduce((sum,l)=>sum+(products.find(p=>p.id===l.productId)?.unitPrice||0)*l.quantity,0);}
 function renderCart() {
@@ -106,13 +112,14 @@ function changeCart(id, delta, remove=false) {
  if(busy)return;
  const p=products.find(p=>p.id===id), existing=cart.find(l=>l.productId===id);
  if(remove){cart=cart.filter(l=>l.productId!==id);}else if(p){const quantity=(existing?.quantity||0)+delta;if(quantity<1||quantity>p.stock)return;if(existing)existing.quantity=quantity;else cart.push({productId:id,quantity});}
- requote();$('feedback').textContent=remove?'已移除商品':`已更新購物車${p?`：${p.name}`:''}`;
+ renderCurated();requote();$('feedback').textContent=remove?'已移除商品':`已更新購物車${p?`：${p.name}`:''}`;
 }
-$('categories').onclick=e=>{const button=e.target.closest('[data-category]');if(button){category=button.dataset.category;renderProducts();}};
+const categoryHandler=e=>{const button=e.target.closest('[data-category]');if(button){e.preventDefault();category=button.dataset.category;renderProducts();$('catalog').scrollIntoView();}};
+$('categories').onclick=categoryHandler;$('header-categories').onclick=categoryHandler;
 $('search').oninput=renderProducts;
 $('search-form').onsubmit=e=>{e.preventDefault();renderProducts();$('list-title').scrollIntoView({block:'nearest'});};
 const addHandler=e=>{const button=e.target.closest('[data-add]');if(button)changeCart(Number(button.dataset.add),1);};
-$('products').onclick=addHandler;$('promo').onclick=addHandler;
+$('products').onclick=addHandler;$('picks-products').onclick=addHandler;$('staples-products').onclick=addHandler;
 $('cart').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.change)changeCart(Number(button.dataset.change),Number(button.dataset.delta));if(button.dataset.remove)changeCart(Number(button.dataset.remove),0,true);};
 const cartDialog=$('cart-dialog');
 let opener=null;
@@ -121,20 +128,25 @@ $('close-cart').onclick=()=>cartDialog.close();
 cartDialog.addEventListener('click',e=>{if(e.target===cartDialog)cartDialog.close();});
 cartDialog.addEventListener('close',()=>{if(opener&&!$('success-dialog').open)opener.focus();});
 const states={NEW:['info','● 新訂單'],PREPARING:['warning','● 備貨中'],COMPLETED:['success','✓ 已完成']};
-function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?'<button type="button" class="btn copy-order">複製</button>':''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p><ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
+function orderProgress(status) {
+ const step={NEW:0,PREPARING:1,COMPLETED:2}[status];
+ if(step===undefined)return '';
+ return `<ol class="order-progress" aria-label="訂單進度"><li class="done">✓ 已下單</li><li class="${step===1?'current':step===2?'done':''}">${step===2?'✓':step===1?'●':'○'} 備貨中</li><li class="${step===2?'done':''}">${step===2?'✓ ':''}可取貨</li></ol>`;
+}
+function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?'<button type="button" class="btn copy-order">複製</button>':''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p>${orderProgress(order.status)}<ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
  guardImages(target);
  if(copy)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.id);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取識別碼，請手動複製。';}};
 }
 $('checkout').onclick=async()=>{
  if(!quote||!quotedCart||busy)return;
- busy=true;renderCart();renderProducts();$('quote-message').textContent='正在建立訂單…';if(!retryKey) {
+ busy=true;renderCart();renderProducts();renderCurated();$('quote-message').textContent='正在建立訂單…';if(!retryKey) {
   try {const pending=JSON.parse(storage.get('mini-pending-order')||'null');if(pending&&JSON.stringify(pending.lines)===JSON.stringify(quotedCart)&&/^[a-f0-9-]{36}$/i.test(pending.key))retryKey=pending.key;}catch{}
   retryKey ||= crypto.randomUUID();
  }
  storage.set('mini-pending-order',JSON.stringify({key:retryKey,lines:quotedCart}));
  try {const order=await api('/api/orders',{lines:quotedCart},retryKey);storage.set('mini-last-order',order.id);storage.set('mini-pending-order','null');$('order-id').value=order.id;cart=[];await requote();renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();}
  catch(error){$('quote-message').textContent=`${message(error)} 購物車已保留，可重試建立訂單。`;}
- finally{busy=false;renderCart();renderProducts();renderPromo();}
+ finally{busy=false;renderCart();renderProducts();renderCurated();}
 };
 $('close-success').onclick=()=>$('success-dialog').close();
 $('success-dialog').addEventListener('close',()=>$('search').focus());
@@ -143,14 +155,8 @@ $('lookup-form').onsubmit=async e=>{e.preventDefault();const id=$('order-id').va
 renderCart();
 loadProducts().then(()=>{if(cart.length)requote();});
 
-function showLookupPage() {
- const lookup = location.hash === '#lookup';
- document.querySelector('.shop').classList.toggle('lookup-page', lookup);
- document.querySelector('.shop > .categories').hidden = lookup;
- for (const id of ['promo', 'products', 'catalog-message']) document.getElementById(id).classList.toggle('lookup-page-hidden', lookup);
- document.querySelector('.list-head').classList.toggle('lookup-page-hidden', lookup);
- document.getElementById('lookup').hidden = !lookup;
- if (lookup) document.getElementById('order-id').focus();
+function focusLookup() {
+ if(location.hash==='#lookup'){$('lookup').scrollIntoView();$('order-id').focus({preventScroll:true});}
 }
-window.addEventListener('hashchange', showLookupPage);
-showLookupPage();
+window.addEventListener('hashchange',focusLookup);
+focusLookup();

@@ -32,7 +32,7 @@ class StoreSecurity(
         http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders") }
         http.authorizeHttpRequests {
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/index.html", "/store.js", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
+                .requestMatchers("/", "/index.html", "/store.js", "/theme.js", "/favicon.svg", "/brand/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
                 .requestMatchers("/admin/stock", "/admin/orders/*/status").hasRole("MANAGER").anyRequest().authenticated()
         }
         http.formLogin {

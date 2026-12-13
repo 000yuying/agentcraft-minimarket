@@ -28,11 +28,13 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         return "<input type=hidden name='${escape(token.parameterName)}' value='${escape(token.token)}'>"
     }
     private fun money(value: Number) = "$ " + NumberFormat.getNumberInstance(Locale.TAIWAN).format(value)
-    private fun page(title: String, body: String) = "<!doctype html><html lang=\"zh-Hant-TW\"><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}－MiniMarket 店家後台</title><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/admin.css><link rel=stylesheet href=/demo.css><script type=module src=/demo.js></script></head><body>$body</body></html>"
+    private fun page(title: String, body: String) = "<!doctype html><html lang=\"zh-Hant-TW\"><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}－MiniMarket 店家後台</title><link rel=icon href=/favicon.svg type=image/svg+xml><script src=/theme.js></script><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/admin.css><link rel=stylesheet href=/demo.css><script type=module src=/demo.js></script></head><body>$body<p id=theme-feedback class=sr-only aria-live=polite></p></body></html>"
     private fun status(value: String) = when(value) { "NEW" -> "info" to "新訂單"; "PREPARING" -> "warning" to "備貨中"; else -> "success" to "已完成" }
     private fun badge(value: String): String { val (kind, text) = status(value); return "<span class='tag tag-$kind'>${if(value == "COMPLETED") "✓" else "●"} $text</span>" }
 
-    private val logo = "<svg width=24 height=24 viewBox='0 0 28 28' aria-hidden=true><rect x=3 y=9 width=22 height=16 rx=4 fill=currentColor /><path d='M9 9a5 5 0 0110 0' stroke=currentColor stroke-width=2.5 fill=none /></svg>"
+    private val logo = "<svg width='24' height='24' viewBox='0 0 48 48' aria-hidden='true'><rect class='mark-ink' x='4' y='5' width='40' height='7' rx='3'/><path class='mark-brand' d='M6 12h36v9H6z'/><rect class='mark-line' x='10' y='27' width='28' height='16' rx='2' stroke-width='4'/></svg>"
+    private val fullLogo = "<svg width='48' height='48' viewBox='0 0 48 48' aria-hidden='true'><rect x='4' y='5' width='40' height='5' rx='2.5' class='mark-ink'/><path d='M6 10h9v9H6zM24 10h9v9h-9z' class='mark-brand'/><path d='M15 10h9v9h-9zM33 10h9v9h-9z' class='mark-blush'/><path d='M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z' class='mark-brand'/><path d='M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z' class='mark-blush'/><rect x='10' y='28' width='28' height='15' rx='2' class='mark-line' stroke-width='2.5'/><path d='M24 28v15' class='mark-line' stroke-width='2.5'/></svg>"
+    private val themeToggle = "<button type=button class=theme-toggle data-theme-toggle aria-label='切換顯示模式，目前：淺色'>☼</button>"
     private val icons = mapOf(
         "orders" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><rect x=4 y=3 width=12 height=14 rx=2 stroke=currentColor stroke-width=1.8 fill=none /><path d='M7 7h6M7 10h6M7 13h4' stroke=currentColor stroke-width=1.8 /></svg>",
         "products" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><path d='M10 2l7 4v8l-7 4-7-4V6z' stroke=currentColor stroke-width=1.8 fill=none /></svg>",
@@ -49,7 +51,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         ${item("orders", "/admin", "訂單")}${item("products", "/admin/products", "商品庫存")}
         <span class=rail-gap></span>${item("store", "/", "回到購物頁")}
         <form method=post action=/logout>${csrf(request)}<button class=rail-link aria-label=登出 title=登出>${icons["logout"]}</button></form></nav>
-        <main class=admin-main><header class=page-head><h1>$title</h1><div class=head-actions>$actions<span class=who><span class=who-name>${escape(request.userPrincipal.name)}</span><span class='tag tag-neutral'>$role</span></span></div></header>$body
+        <main class=admin-main><header class=page-head><h1>$title</h1><div class=head-actions>$actions$themeToggle<span class=who><span class=who-name>${escape(request.userPrincipal.name)}</span><span class='tag tag-neutral'>$role</span></span></div></header>$body
         <footer class=admin-footer><details><summary>關於此示範</summary><p>本機示範後台，不提供付款與配送；金額與庫存以伺服器為準。訂單數字依資料庫即時計算。</p></details></footer></main></div>
         """)
     }
@@ -60,7 +62,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         val invalid = if(failed) "aria-invalid=true aria-describedby=login-error" else ""
         return page("登入", """
         <main class=login-page><section class=login-card aria-labelledby=login-title>
-        <div class=login-brand><span class=login-mark>$logo</span><h1 id=login-title>MiniMarket 店家後台</h1></div>
+        <div class=login-theme>$themeToggle</div><div class=login-brand><span class=login-mark>$fullLogo</span><h1 id=login-title aria-label="MiniMarket 店家後台"><span class="wordmark" role="img" aria-label="MiniMarket"><span class="wordmark-text">MiniMarket</span></span><span class=login-caption>店家後台</span></h1></div>
         <p class=login-hint>請用店家帳號登入，查看訂單與商品庫存。</p>
         ${if (request.parameterMap.containsKey("logout")) "<p class='notice notice-success' role=status>✓ 已登出，可以關閉這個頁面。</p>" else ""}
         <form id=login-form class=login-form method=post action=/login>${csrf(request)}
