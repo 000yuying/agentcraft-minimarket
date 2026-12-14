@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const money = value => `$ ${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
+const money = value => `$${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storage = {get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單識別碼。';}}};
 const LOW_STOCK = 5;
@@ -131,7 +131,7 @@ const states={NEW:['info','● 新訂單'],PREPARING:['warning','● 備貨中']
 function orderProgress(status) {
  const step={NEW:0,PREPARING:1,COMPLETED:2}[status];
  if(step===undefined)return '';
- return `<ol class="order-progress" aria-label="訂單進度"><li class="done">✓ 已下單</li><li class="${step===1?'current':step===2?'done':''}">${step===2?'✓':step===1?'●':'○'} 備貨中</li><li class="${step===2?'done':''}">${step===2?'✓ ':''}可取貨</li></ol>`;
+ return `<ol class="order-progress" aria-label="訂單進度"><li class="done">✓ 已下單</li><li class="${step===1?'current':step===2?'done':''}">${step===2?'✓':step===1?'●':'○'} 備貨中</li><li class="${step===2?'done':''}">${step===2?'✓':'○'} 可取貨</li></ol>`;
 }
 function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?'<button type="button" class="btn copy-order">複製</button>':''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p>${orderProgress(order.status)}<ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
  guardImages(target);

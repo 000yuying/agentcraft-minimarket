@@ -142,7 +142,7 @@ dialog::backdrop{background:var(--ac-backdrop)}
 .wordmark{display:inline-block;inline-size:var(--ac-wordmark-w);aspect-ratio:10773/1513;background:currentColor;-webkit-mask:url(/brand/minimarket-wordmark.svg) center/contain no-repeat;mask:url(/brand/minimarket-wordmark.svg) center/contain no-repeat;forced-color-adjust:none}
 .wordmark-text{display:none}
 .mark-ink{fill:var(--ac-text)}.mark-line{fill:none;stroke:var(--ac-text)}.mark-brand{fill:var(--ac-brand)}.mark-blush{fill:var(--ac-blush)}
-.theme-toggle{width:44px;height:44px;flex-shrink:0;border:1px solid var(--ac-border-strong);border-radius:50%;background:var(--ac-bg);color:var(--ac-text)}
+.theme-toggle{width:44px;height:44px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ac-border);border-radius:50%;background:transparent;color:var(--ac-text)}
 @media(forced-colors:active){.wordmark{background:none;mask:none;-webkit-mask:none;aspect-ratio:auto}.wordmark-text{display:inline}}
 @media(max-width:640px){:root{--ac-wordmark-w:120px}}
 button:active,.btn:active{transform:scale(.97)}

@@ -15,3 +15,18 @@ test('無選擇或不合法設定預設淺色',()=>{for(const value of [null,'',
 test('head 立即套用，DOM 載入後綁定全部按鈕',()=>{const app=setup('dark',false,true);assert.equal(app.root.dataset.theme,'dark');assert.equal(app.buttons[0].click,undefined);app.ready();app.buttons[1].click();assert.equal(app.root.dataset.theme,'system')});
 test('三態循環、儲存、標籤與通知同步',()=>{const app=setup('light');for(const [mode,label] of [['dark','深色'],['system','跟隨系統'],['light','淺色']]){app.buttons[0].click();assert.equal(app.root.dataset.theme,mode);assert.equal(app.saved(),mode);for(const button of app.buttons)assert.match(button['aria-label'],new RegExp(label));assert.equal(app.feedback.textContent,`顯示模式：${label}`)}});
 test('儲存空間不可用仍可切換',()=>{const app=setup(null,true);app.buttons[0].click();assert.equal(app.root.dataset.theme,'dark');app.buttons[1].click();assert.equal(app.root.dataset.theme,'system')});
+
+test('共用主題按鈕在三態使用隱藏於輔助科技的 18px 線條 SVG',()=>{
+ const app=setup('light');
+ const icons=[];
+ for(let i=0;i<3;i++) {
+  for(const button of app.buttons) {
+   assert.match(button.innerHTML, /<svg width="18" height="18"/);
+   assert.match(button.innerHTML, /stroke="currentColor"/);
+   assert.match(button.innerHTML, /aria-hidden="true"/);
+  }
+  icons.push(app.buttons[0].innerHTML);
+  app.buttons[0].click();
+ }
+ assert.equal(new Set(icons).size,3);
+});

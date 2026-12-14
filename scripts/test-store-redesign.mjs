@@ -20,3 +20,9 @@ test('查單進度依真實狀態呈現，未知狀態不偽造進度',()=>{
  assert.match(run("orderProgress('COMPLETED')"),/✓ 可取貨/);
  assert.equal(run("orderProgress('UNKNOWN')"),'');
 });
+
+test('金額緊接錢號，保留千分位與小數',()=>{
+ assert.equal(run('money(380)'), '$380');
+ assert.equal(run('money(1234.5)'), '$1,234.5');
+ assert.equal(run('money(0)'), '$0');
+});
