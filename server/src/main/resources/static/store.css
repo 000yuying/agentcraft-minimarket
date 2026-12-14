@@ -45,3 +45,6 @@
 .order-total{display:flex;justify-content:space-between;font-weight:700}
 @media(max-width:640px){.drawer{margin:auto 0 0;width:100%;height:auto;max-height:88vh;border-radius:16px 16px 0 0}}
 #catalog-message:empty,#lookup-message:empty,#lookup-result:empty{display:none}
+
+/* 分類、搜尋與查訂單跳轉時平滑捲動；減少動態效果時由 tokens.css 改回立即跳轉。 */
+html{scroll-behavior:smooth}
