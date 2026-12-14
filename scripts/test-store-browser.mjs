@@ -30,6 +30,11 @@ try {
   const add=page.locator('#products').getByRole('button',{name:`將${product.name}加入購物車`,exact:true});
   await add.click();
   await page.getByRole('button',{name:/^購物車 /}).first().click();
+  if(width===390) {
+   const drawer=await page.locator('dialog#cart-dialog.drawer').boundingBox();
+   assert.ok(drawer,'購物車面板應顯示');
+   assert.equal(drawer.width,page.viewportSize().width,'390px 購物車面板寬度應等於視窗寬度');
+  }
   await page.getByRole('button',{name:`增加${product.name}數量`,exact:true}).click();
   await page.waitForFunction(()=>!document.getElementById('checkout').disabled);
   const checkout=page.getByRole('button',{name:'建立訂單',exact:true});

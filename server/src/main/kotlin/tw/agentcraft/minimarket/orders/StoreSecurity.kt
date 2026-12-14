@@ -44,8 +44,12 @@ class StoreSecurity(
         val loginEntryPoint = LoginUrlAuthenticationEntryPoint("/login")
         http.exceptionHandling {
             it.authenticationEntryPoint { request, response, exception ->
-                val entryPoint = if (request.servletPath.startsWith("/api/")) apiEntryPoint else loginEntryPoint
-                entryPoint.commence(request, response, exception)
+                val path = request.servletPath
+                when {
+                    path.startsWith("/api/") -> apiEntryPoint.commence(request, response, exception)
+                    path == "/admin" || path.startsWith("/admin/") -> loginEntryPoint.commence(request, response, exception)
+                    else -> response.sendError(404)
+                }
             }
         }
         http.logout { it.logoutSuccessUrl("/login?logout").invalidateHttpSession(true).deleteCookies("JSESSIONID") }

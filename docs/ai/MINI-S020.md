@@ -47,3 +47,13 @@
   - 驗證後已停止服務並刪除容器與臨時密碼檔。
 - Node 19 項、`node --check`、兩項規範檢查、`git diff --check` 通過；以 grep 檢查差異無私人路徑、金鑰樣式字串與真實個資。
 - 未執行：axe 自動無障礙掃描、實機螢幕報讀、Testcontainers 整合測試、正式環境部署。
+
+## 2026-12-14 缺陷修正
+
+- 僅在 640px 以下覆寫購物車面板 `max-width:100%`，保留桌面版；390px 瀏覽器流程新增面板寬度等於視窗寬度的斷言。
+- 僅調整 `authenticationEntryPoint`：`/api/` 維持 403，`/admin` 與 `/admin/` 子路徑維持導向 `/login`，其他匿名請求使用 `sendError(404)`。授權規則、CSRF、篩選器均未修改。
+- 新增 Spring Boot 靜態 404 錯誤頁，沿用 tokens.css、store.css、theme.js，提供三態主題與至少 44px 高的「回首頁」連結；未變更宅配文案或新增相依。
+- 新增 `StoreSecurityIntegrationTests`：標記 integration、匯入既有 TestcontainersConfiguration，使用不跟隨轉址的真實 HTTP，涵蓋匿名後台（含不存在子路徑）、缺少／有效 CSRF 權杖的匿名寫入、私人 API、訪客 404／首頁連結與首頁 200；不需測試資料庫環境變數。
+- 實際檢查：六份既有 Node 測試共 21 項通過；`node --check scripts/test-store-browser.mjs`、兩項工程規範檢查及 `git diff --check` 通過。人工檢視差異，安全設定異動僅限上述回應分流。
+- `JAVA_HOME=<本機 Java 21> ./server/gradlew -p server --offline test -PunitOnly --no-daemon` 在 wrapper 鎖檔遭沙箱拒絕，尚未編譯；沙箱外執行的核准請求遭拒，未取得 Kotlin 編譯或單元測試結果。
+- 依本輪限制未啟停任何服務，因此未執行瀏覽器與 Testcontainers 整合測試；未 commit、push、合併或發布。Portal 全域進度由主代理統一更新，本輪僅追加本任務紀錄。
