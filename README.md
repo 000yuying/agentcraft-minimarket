@@ -212,7 +212,7 @@ npm run dev:store
 - **只用可清除的資料庫**：示範模式要求資料庫名稱含以 `_` 或 `-` 分隔的 `demo`（例如 `minimarket_demo`），不可存放真實資料。這和本機的 `MINI_DEMO_PASSWORD` 建帳流程分開，後者仍禁止在正式環境執行。
 - **資料重置**：由主機排程每小時以 `--reset-demo` 參數執行一次重置；必須同時符合示範模式、資料庫名稱與密碼三個條件才會執行，失敗時整筆回復。
 - **真實訪客 IP**：`TRUSTED_PROXIES` 只填 Cloudflare Tunnel 轉送到 app 的實際來源位址；未設定時忽略代理標頭，`*` 或不合法的值會阻止啟動。限流計數存在單一 app 的記憶體中，重啟會清除。
-- **部署**：由 GitHub Actions 的「建置映像」workflow（[`release.yml`](.github/workflows/release.yml)）手動觸發：在 Run workflow 選 `target` 為 `dev`，而且只能從 develop 分支執行。workflow 先建置映像推到 GHCR，再透過 Cloudflare Access 的 SSH 連到主機，主機只接受「產品名稱＋版本 SHA」這一種部署指令。合併 PR 不會自動部署。
+- **部署**：由 GitHub Actions 的「建置映像」workflow（[`release.yml`](.github/workflows/release.yml)）在合併到 develop 後自動部署到示範／測試站（dev）；正式站（prod）只能從 main 由本人在 Run workflow 手動觸發，也可手動重新部署 dev。workflow 先建置映像推到 GHCR，再透過 Cloudflare Access 的 SSH 連到主機，主機只接受「產品名稱＋版本 SHA」這一種部署指令。合併到 main 不會自動部署。
 - 主機設定檔、資料庫與網路設定、部署腳本與重置排程見 Infrastructure 的部署文件；`deploy/compose.yaml` 仍只供本機開發驗證使用。
 
 ## 五、給開發者：技術組成與設計重點
@@ -228,7 +228,7 @@ npm run dev:store
 | 購物頁與後台 | HTML、CSS、原生 JavaScript，由 Spring Boot 直接提供，不需要前端建置 |
 | 正式環境容器 | Docker 多階段建置、Java 21 執行映像、本機驗證用 PostgreSQL 18 |
 | 測試 | JUnit、Spring Boot Test、Testcontainers（測試時自動開臨時資料庫容器）、Playwright（自動操作瀏覽器）、Node.js 內建測試工具、Postman |
-| 自動檢查與部署 | GitHub Actions：Spring Boot 測試與 JAR 建置、共用工程規範檢查；`release.yml` 在 PR 時只建置映像，合併到 develop／main 後推到 GHCR，並可手動觸發部署到示範站 |
+| 自動檢查與部署 | GitHub Actions：Spring Boot 測試與 JAR 建置、共用工程規範檢查；`release.yml` 在 PR 時只建置映像，合併到 develop／main 後推到 GHCR；develop 自動部署到示範站，正式站手動觸發 |
 
 ### 設計重點
 
