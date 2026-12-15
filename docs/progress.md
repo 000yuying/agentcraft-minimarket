@@ -114,3 +114,13 @@ MINI-S017 介面改版已合併，重拍 README 的購物頁與店長訂單後�
 ## MINI-S020 前端改版實作（2026-12-13）
 
 首頁、CIS、三態主題與後台品牌已實作，保留既有交易流程與 API。Node 19 項、Gradle 單元測試 34 項、bootJar、購物與後台 Playwright 流程（390／1280px）通過；Testcontainers 整合測試與 axe 未執行。待 Code Review 與人工驗收，未合併或部署。詳見 [MINI-S020 交接](ai/MINI-S020.md)。
+
+## MINI-S060 基礎元件與配色（2026-12-15）
+
+於既有 `feat/MINI-S060-ui-foundation` 補齊 `tokens.css` 淺／深／系統色票，新增共用 `ui.css`、`ui.js` 及 `ui-kit.html`／`ui-kit.js` 淺深展示，既有頁面未替換、未更動後端及業務邏輯、未新增套件。新增 Node 元件／tokens 測試納入 `test:redesign`。停用文字首次對比測試失敗，修正後指定 redesign 13 項、theme 5 項、示範／圖片 6 項與 config 3 項通過；兩項規範檢查通過。瀏覽器測試因缺 Playwright 失敗，尚未畫面驗收。
+
+待 Code Review；展示頁目前需登入，但尚未限制為僅開發／示範，複合元件已列靜態狀態矩陣，實際畫面驗收仍待補齊。LINE 深色文字、淺色焦點、停用文字與 44px 篩選等可及性差異待本人確認。檔案與 tokens 修改清單（含稿值）、測試實際結果、未完成事項與存取限制方案見 [MINI-S060 交接](ai/MINI-S060.md)。未 commit、push、merge 或部署；Portal 全域索引超出可寫範圍尚未同步。
+
+## MINI-S060 初驗修正（2026-12-15）
+
+保留未提交基礎改動，補可見載入／減少動態提示、圖片角落加入鈕、抽屜標題關閉與固定底部小計、品牌主按鈕、圓底 SVG 狀態／頁首圖示、搜尋建議及深色骨架對比。指定 redesign 14／theme 5、其他前端 6／config 3 項通過；兩項規範檢查通過。新增四組主題／尺寸的無資料庫瀏覽器測試，但本機監聽遭 EPERM、沙箱外申請亦遭拒，尚未進入瀏覽器驗證。待 Code Review／人工初驗，未提交或發布，Portal 索引超出可寫範圍未同步。詳見 [初驗修正交接](ai/MINI-S060.md)。

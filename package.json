@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:redesign": "node --test scripts/test-theme.mjs scripts/test-store-redesign.mjs",
+    "test:redesign": "node --test scripts/test-theme.mjs scripts/test-store-redesign.mjs scripts/test-ui.mjs",
     "test:theme": "node --test scripts/test-theme.mjs",
     "test:config": "node --test scripts/test-local-env.mjs",
     "dev:store": "node scripts/dev-store.mjs",
