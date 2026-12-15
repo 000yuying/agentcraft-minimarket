@@ -12,3 +12,9 @@ Commit 標題包含實際任務編號；新任務先登記唯一編號。人工�
 MiniMarket 最新正式後端為 server/ 的 Spring Boot，backend/ 是保留的 Ktor 試作；以 MINI-S003 與 docs/adr/spring-boot.md 為準。Android 僅採 Jetpack Compose，不導入 KMP。
 
 跨專案任務、里程碑與資料權威依本 Repo 快照 docs/quality/portfolio-management.md；採 L0／L1／L2 閱讀，先取得本次任務所需資訊，不載入整個工作空間。
+
+## UI 元件與圖示規範
+
+依共用工程規範 `docs/design/ui-components.md`（0.9.0 起，快照同步前以該 Repo 為準），本節只記本專案的選擇。現況盤點與遷移順序見 `docs/design/ui-inventory.md`。
+
+本專案採用：網頁無前端框架，互動用瀏覽器原生元素（`dialog`、`details`、`select`、`input`）、圖示用 Lucide（自帶 `lucide-static` SVG）、自帶 Inter 字型，Fraunces 只用於品牌字；Android 用 Jetpack Compose + Material 3，圖示庫待本人決定。
