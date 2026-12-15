@@ -12,3 +12,26 @@ Commit 標題包含實際任務編號；新任務先登記唯一編號。人工�
 MiniMarket 最新正式後端為 server/ 的 Spring Boot，backend/ 是保留的 Ktor 試作；以 MINI-S003 與 docs/adr/spring-boot.md 為準。Android 僅採 Jetpack Compose，不導入 KMP。
 
 跨專案任務、里程碑與資料權威依本 Repo 快照 docs/quality/portfolio-management.md；採 L0／L1／L2 閱讀，先取得本次任務所需資訊，不載入整個工作空間。
+
+## UI 元件與圖示規範
+
+依共用工程規範 docs/design/ui-components.md（0.9.0 起；本專案快照同步前以該 Repo 為準）。制定日期：2026-12-15；任務：MINI-S061。現況盤點見 docs/design/ui-inventory.md。
+
+本專案採用的技術組合：
+
+| 範圍 | 技術組合 |
+| --- | --- |
+| 後端 | `server/` Spring Boot；`backend/` 僅為保留的 Ktor 試作 |
+| 網頁 | `server/src/main/resources/static` 靜態 HTML／CSS／JavaScript，無前端框架；以瀏覽器原生 `dialog`、`details`、`select` 與各種 `input` 類型處理互動與無障礙，不自刻原生元素已有的行為 |
+| 網頁圖示 | Lucide，自帶 `lucide-static` SVG |
+| 字型 | 自帶 Inter、Fraunces；Fraunces 僅用於 MiniMarket 品牌字，不連外部字型服務 |
+| Android | Jetpack Compose、Material 3 元件；圖示庫待決定，不得自行選定 |
+
+重點摘要：
+
+- 圖示全站統一使用 Lucide；禁止自行繪製 SVG、Emoji 或文字符號模擬圖示（品牌 Logo 例外）。
+- 色彩、字級、間距、圓角、陰影與深淺色模式以 `--ac-*` 設計變數為唯一來源；共用元件集中管理，業務頁面優先重用。
+- 新增任何套件或字型資產前需本人核准，並先確認相容性、維護狀態、授權與大小。
+- 顧客店面以購物流程為優先；店長後台以操作效率、清晰度與一致性為優先，避免全面卡片化、漸層背景、大圓角與重陰影。
+
+過渡規則：現有自繪 SVG、文字符號圖示與自刻樣式依 ui-inventory.md 的批次逐步遷移，遷移前不得新增同類寫法；遷移不得改變既有交易、權限與 API 行為。設計畫板「AgentCraft 七個產品設計提案」僅為視覺參考，不得直接搬用其 HTML。
