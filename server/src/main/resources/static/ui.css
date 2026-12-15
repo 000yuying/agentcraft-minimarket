@@ -1,0 +1,73 @@
+/* MINI-S060 共用元件；既有頁面可逐步採用，不覆寫既有版面。 */
+.ui-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:52px;padding:0 22px;border:1px solid var(--ac-ink);border-radius:26px;background:var(--ac-ink);color:var(--ac-on-ink);font:700 15px/1.6 var(--ac-font);text-decoration:none}
+.ui-button--small{min-height:44px;padding-inline:16px;border-radius:22px;font-size:14px}
+.ui-button--secondary{min-height:48px;border-radius:24px;background:transparent;border-color:var(--ac-border);color:var(--ac-text)}
+.ui-button--icon{width:44px;min-height:44px;padding:0;border-radius:22px;background:transparent;color:var(--ac-text);border-color:transparent}
+.ui-button--line{background:var(--ac-line-green);color:var(--ac-on-line);border-color:var(--ac-line-green)}
+.ui-button:hover,.ui-button[data-state=hover]{box-shadow:inset 0 0 0 2px var(--ac-brand)}
+.ui-button:focus-visible,[data-state=focus]{outline:2px solid var(--ac-focus);outline-offset:2px}
+.ui-button:disabled,.ui-input:disabled{background:var(--ac-disabled-bg);color:var(--ac-disabled-text);border-color:var(--ac-disabled-text);box-shadow:none;cursor:not-allowed}
+.ui-button[aria-busy=true]{cursor:progress}
+.ui-filter{min-height:44px;min-width:44px;padding:2px 12px;border:1px solid var(--ac-border);border-radius:22px;background:var(--ac-bg);color:var(--ac-text);font-size:14px;font-weight:700}
+.ui-filter[aria-pressed=true]{background:var(--ac-ink);color:var(--ac-on-ink)}
+.ui-filter:hover,.ui-filter[data-state=hover]{border-color:var(--ac-brand)}
+.ui-filter:disabled{background:var(--ac-disabled-bg);color:var(--ac-disabled-text)}
+.ui-tab{min-height:52px;min-width:44px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--ac-muted);font-size:17px}
+.ui-tab[aria-current=true],.ui-tab:hover,.ui-tab[data-state=hover]{border-bottom-color:var(--ac-brand);color:var(--ac-text)}
+.ui-tab:disabled{color:var(--ac-disabled-text)}
+.ui-tag{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:20px;background:var(--ac-blush-bg);color:var(--ac-brand);font-size:12px;font-weight:700}
+.ui-tag--success{background:var(--ac-success-soft);color:var(--ac-success)}
+.ui-tag--muted{background:var(--ac-surface);color:var(--ac-muted)}
+.ui-tag--warning{background:var(--ac-warning-soft);color:var(--ac-warning)}
+.ui-field{display:grid;gap:4px;font-size:14px}
+.ui-input{width:100%;min-height:44px;padding:0 14px;border:1px solid var(--ac-border);border-radius:12px;background:var(--ac-page);color:var(--ac-text);font-size:15px}
+.ui-input:hover,.ui-input[data-state=hover]{border-color:var(--ac-border-strong)}
+.ui-input[aria-invalid=true]{border-color:var(--ac-danger)}
+.ui-error{color:var(--ac-danger);font-size:14px}
+.ui-product{border:1px solid var(--ac-border);border-radius:14px;background:var(--ac-bg);overflow:hidden}
+.ui-product__art{min-height:140px;background:var(--ac-kraft);color:var(--ac-on-kraft);display:grid;place-items:center}
+.ui-product__body{padding:16px;display:grid;gap:12px}.ui-product__price{color:var(--ac-brand)}
+.ui-dialog{padding:16px;border-radius:16px;background:var(--ac-bg);border:1px solid var(--ac-border);color:var(--ac-text)}
+.ui-dialog::backdrop{background:var(--ac-backdrop)}
+.ui-drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(460px,100%);max-width:100%;height:100dvh;max-height:100dvh;background:var(--ac-page);box-shadow:var(--ac-drawer-shadow);border-radius:0;display:none;flex-direction:column;gap:16px}
+.ui-drawer[open]{display:flex}.ui-drawer__footer{margin-top:auto;position:sticky;bottom:0;background:var(--ac-page);padding-block:16px}.ui-drawer__handle{display:none}
+.ui-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 32px;background:var(--ac-bg);border-bottom:1px solid var(--ac-border)}
+.ui-sidebar{width:220px;max-width:100%;padding:16px;background:var(--ac-side);display:grid;gap:8px}
+.ui-toast{display:flex;align-items:center;gap:12px;padding:16px;background:var(--ac-panel);color:var(--ac-panel-text);border-radius:16px}.ui-toast[hidden]{display:none}
+.ui-status{padding:24px;text-align:center;display:grid;justify-items:center;gap:12px;background:var(--ac-bg);border-radius:14px}.ui-status h2{font:700 28px/1.1 var(--ac-heading)}
+.ui-skeleton{height:24px;width:100%;background:repeating-linear-gradient(90deg,var(--ac-skeleton),var(--ac-skeleton-alt) 50%,var(--ac-skeleton) 100%);border-radius:6px}
+.ui-kit{padding:24px;display:grid;gap:24px;line-height:1.7;font-feature-settings:"tnum" 1}.ui-kit__row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.ui-kit section{display:grid;gap:16px;border-bottom:1px solid var(--ac-border);padding-bottom:24px}.ui-kit__columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:640px){.ui-header{padding:18px}.ui-drawer{inset:auto 0 0;width:100%;height:85dvh;border-radius:16px 16px 0 0}.ui-drawer__handle{display:block;width:40px;height:4px;border-radius:2px;background:var(--ac-muted);margin:0 auto}}
+.ui-button[aria-invalid=true]{border-color:var(--ac-danger);box-shadow:inset 0 0 0 2px var(--ac-danger)}
+.ui-tab[data-state=focus],.ui-filter[data-state=focus],.ui-input[data-state=focus]{outline:2px solid var(--ac-focus);outline-offset:2px}
+.ui-drawer-preview{padding:16px;background:var(--ac-page);border:1px solid var(--ac-border);border-radius:16px;box-shadow:var(--ac-drawer-shadow)}
+.ui-product[data-state=hover],.ui-header[data-state=hover],.ui-sidebar[data-state=hover],.ui-dialog[data-state=hover],.ui-status[data-state=hover],.ui-toast[data-state=hover],.ui-drawer-preview[data-state=hover]{border:1px solid var(--ac-brand)}
+
+/* 初驗修正：載入提示不參與排版，切換 aria-busy 時保留原本尺寸。 */
+.ui-button{position:relative}
+.ui-button--brand{background:var(--ac-brand);border-color:var(--ac-brand);color:var(--ac-on-brand)}
+.ui-button[aria-busy=true]{color:transparent;pointer-events:none}
+.ui-button[aria-busy=true]::after,.ui-loading::before{content:"";width:18px;height:18px;border:2px solid var(--ac-muted);border-top-color:var(--ac-brand);border-radius:50%;animation:ui-spin .8s linear infinite}
+.ui-button[aria-busy=true]::after{position:absolute;inset:0;margin:auto;border-color:var(--ac-on-ink);border-top-color:var(--ac-muted)}
+.ui-button--brand[aria-busy=true]::after{border-color:var(--ac-on-brand);border-top-color:var(--ac-ink)}
+.ui-button--line[aria-busy=true]::after,.ui-button--icon[aria-busy=true]::after,.ui-button--secondary[aria-busy=true]::after{border-color:var(--ac-text);border-top-color:var(--ac-brand)}
+.ui-button[aria-busy=true] .ui-icon{visibility:hidden}
+.ui-loading{display:flex;align-items:center;gap:8px;color:var(--ac-muted);font-size:14px}
+.ui-input[aria-busy=true]{border-style:dashed;border-color:var(--ac-muted)}
+@keyframes ui-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ui-button[aria-busy=true]::after,.ui-loading::before{animation:none}}
+.ui-icon{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ui-product__art{position:relative;padding:16px 16px 72px}
+.ui-product__add{position:absolute;right:12px;bottom:12px;background:var(--ac-bg);color:var(--ac-text);border-color:var(--ac-border)}
+.ui-drawer{overflow:hidden}
+.ui-drawer__header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ac-border);flex-shrink:0}
+.ui-drawer__header h2{font-size:20px}
+.ui-drawer__content{min-height:0;overflow:auto;flex:1}
+.ui-drawer__footer{flex-shrink:0;border-top:1px solid var(--ac-border);display:grid;gap:12px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.ui-drawer__footer .ui-button{width:100%}
+.ui-drawer__subtotal{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ui-status__icon{width:72px;height:72px;border-radius:50%;background:var(--ac-surface);color:var(--ac-muted);display:grid;place-items:center}
+.ui-status__icon .ui-icon{width:32px;height:32px}
+.ui-kit__columns{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.ui-header{flex-wrap:wrap;padding-inline:18px}
+@media(min-width:641px){.ui-header{padding-inline:32px}}

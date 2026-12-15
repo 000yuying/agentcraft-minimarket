@@ -1,5 +1,7 @@
 # MiniMarket 介面設計（MINI-S006）
 
+> **已由 MINI-S020 取代**：品牌配色、標誌與字體已改依 [MINI-S020 前端改版規格](MINI-S020-frontend-redesign.md) 與 `hifi/MiniMarketCIS1～4.dc.html`（陶土紅 `#A63F2A`、墨褐 `#2B231D`、米白 `#FAF6EF`，深色底 `#18140F`、品牌 `#EE8A6E`）。下方青藍 `#0A6E8F` 配色與對比表僅保留作 MINI-S006 歷史紀錄；商品照片規則仍有效。
+
 主色：淺色 `#0A6E8F`（深階 `#075670`、淡底 `#E3F1F6`）、深色 `#38BDF8`（淺階 `#7DD3FC`、淡底 `#123544`）；淺色主色按鈕用白字、深色主色按鈕用 `#0B1A21`。品牌色只用於品牌、主要操作、選中項目與「已完成」長條；訂單與庫存狀態一律用狀態色加文字或符號（● 新訂單 info、● 備貨中 warning、✓ 已完成 success、售完 danger、剩 N 件 warning）。珊瑚紅（danger）只用於售完與錯誤。
 
 所有設計值集中於 `server/src/main/resources/static/tokens.css`，以 `--ac-*` 命名。依設計稿 MiniMarket.dc.html 與共用 Main.dc.html：頁面底 `#EEF1F4`、卡片圓角 12px、標籤膠囊、44px 輸入框與按鈕。深色模式由 `prefers-color-scheme` 自動切換。無外部圖片與字型。

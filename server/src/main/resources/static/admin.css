@@ -117,3 +117,8 @@ td form{margin:0}
  .pager-buttons{width:100%}
  .pager-buttons .btn{flex:1}
 }
+
+.rail{background:var(--ac-bg)}.rail-link[aria-current=page]{background:var(--ac-brand-soft);color:var(--ac-brand-strong)}.login-mark{background:transparent}.login-mark svg{width:48px;height:48px}.login-theme{display:flex;justify-content:flex-end;margin-bottom:16px}.login-caption{display:block;font-size:20px;margin-top:12px}.login-brand .wordmark{--ac-wordmark-w:150px}
+
+.rail-logo,.rail-logo:hover{background:transparent;color:var(--ac-text)}
+.admin-main{background:var(--ac-page)}.login-mark{width:48px;height:48px}

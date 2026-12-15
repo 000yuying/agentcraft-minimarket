@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>MiniMarket 小店購物網站</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+h1,h2,h3,p{margin:0}
+button{font-family:inherit;cursor:pointer;transition:transform .12s ease,filter .12s ease}
+button:hover{filter:brightness(1.06)}
+button:active{transform:scale(.97)}
+a{text-decoration:none}
+.mm-card img{transition:transform .4s ease}
+.mm-card:hover img{transform:scale(1.04)}
+</style>
+</helmet>
+<div style="font-family: 'Noto Sans TC', sans-serif; background: {{t.bg}}; color: {{t.ink}}; min-height: 100%">
+
+<div style="background: {{t.ink}}; color: {{t.bg}}; font-size: 13px; text-align: center; padding: 9px 16px; letter-spacing: 0.04em">今天 15:00 前下單，當天出貨　·　宅配滿 $800 免運　·　到店自取不收運費</div>
+
+<header style="max-width: 1240px; margin: 0 auto; padding: 22px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px">
+<a href="#" style="display: flex; align-items: center; gap: 12px; color: {{t.ink}}">
+<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" fill="{{t.ink}}"/><path d="M6 10h9v9H6zM24 10h9v9h-9z" fill="{{t.brand}}"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" fill="{{t.blush}}"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" fill="{{t.brand}}"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" fill="{{t.blush}}"/><rect x="10" y="28" width="28" height="15" rx="2" fill="none" stroke="{{t.ink}}" stroke-width="2.5"/><path d="M24 28v15" stroke="{{t.ink}}" stroke-width="2.5"/></svg>
+<span style="display: flex; flex-direction: column">
+<b style="font-family: Fraunces, serif; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1">MiniMarket</b>
+<span style="font-size: 12px; color: {{t.muted}}; letter-spacing: 0.3em">巷口的茶與日常雜貨</span>
+</span>
+</a>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px 26px; font-size: 15px">
+<a href="#" style="color: {{t.ink}}; font-weight: 700">全部商品</a>
+<a href="#" style="color: {{t.muted}}">茶葉</a>
+<a href="#" style="color: {{t.muted}}">咖啡</a>
+<a href="#" style="color: {{t.muted}}">零食</a>
+<a href="#" style="color: {{t.muted}}">調味料</a>
+<a href="#" style="color: {{t.muted}}">日用品</a>
+</nav>
+<div style="margin-left: auto; display: flex; gap: 10px; align-items: center">
+<a href="#lookup" style="height: 44px; padding: 0 16px; border-radius: 22px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: {{t.ink}}; border: 1px solid {{t.line}}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>查訂單</a>
+<button style="height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: {{t.ink}}; color: {{t.bg}}; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>購物車 <span style="font-family: Inter, sans-serif">{{cartCount}} · ${{cartTotal}}</span></button>
+</div>
+</header>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 12px 32px 56px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 22px">
+<p style="font-size: 14px; color: {{t.brand}}; font-weight: 700; letter-spacing: 0.12em">開店第 12 年 · 每週二、五進新貨</p>
+<h1 style="font-family: {{headFont}}; font-size: 52px; line-height: 1.3; font-weight: {{headWeight}}; letter-spacing: 0.02em">好茶、好豆子，<br>和每天的小東西。</h1>
+<p style="font-size: 17px; line-height: 1.9; color: {{t.muted}}; max-width: 480px">我們是巷子裡的小雜貨店。架上每一樣東西店長都自己用過，網路下單後可以宅配，也可以下班順路來店裡拿。</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px">
+<a href="#picks" style="height: 52px; padding: 0 30px; border-radius: 26px; background: {{t.brand}}; color: {{t.onBrand}}; display: inline-flex; align-items: center; font-size: 16px; font-weight: 700">開始逛逛 →</a>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: {{t.muted}}"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{t.ok}}"></span>今天營業到 20:00，可到店自取</span>
+</div>
+</div>
+<div style="flex: 1 1 520px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: 200px 200px; gap: 12px">
+<img src="/_blob/3299a7d9a59111d017ba172b8f8b8fc1" alt="衣索比亞咖啡豆" style="grid-column: span 3; grid-row: span 2; width: 100%; height: 100%; object-fit: cover; border-radius: 20px">
+<img src="/_blob/1e60f2648d5f126cf0b10231cb0d7347" alt="茉莉綠茶" style="grid-column: span 2; width: 100%; height: 100%; object-fit: cover; border-radius: 20px">
+<img src="/_blob/f83d13d825962b0c6619c40dfb79a877" alt="純芝麻油" style="grid-column: span 2; width: 100%; height: 100%; object-fit: cover; border-radius: 20px">
+</div>
+</section>
+
+<section style="background: {{t.soft}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 28px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">
+<sc-for list="{{perks}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 22px; background: {{t.bg}}; color: {{t.brand}}; display: flex; align-items: center; justify-content: center; font-family: {{headFont}}; font-size: 18px; font-weight: {{headWeight}}">{{p.mark}}</span>
+<div style="display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px">{{p.title}}</b><span style="font-size: 14px; line-height: 1.6; color: {{t.muted}}">{{p.body}}</span></div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section id="picks" style="max-width: 1240px; margin: 0 auto; padding: 64px 32px 24px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px"><p style="font-size: 14px; color: {{t.brand}}; font-weight: 700; letter-spacing: 0.12em">STAFF PICKS</p><h2 style="font-family: {{headFont}}; font-size: 34px; font-weight: {{headWeight}}">店長這週在喝的</h2></div>
+<a href="#" style="font-size: 15px; color: {{t.ink}}; border-bottom: 1px solid {{t.ink}}; padding-bottom: 2px">全部 24 樣商品 →</a>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 36px 24px">
+<sc-for list="{{picks}}" as="it" hint-placeholder-count="4">
+<article class="mm-card" style="display: flex; flex-direction: column; gap: 12px">
+<div style="position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 1 / 1; background: {{t.soft}}">
+<img src="{{it.img}}" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block">
+<sc-if value="{{it.low}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 12px; top: 12px; padding: 5px 12px; border-radius: 14px; background: {{t.warnBg}}; color: {{t.warnFg}}; font-size: 13px; font-weight: 700">{{it.lowText}}</span></sc-if>
+<button onClick="{{it.add}}" aria-label="{{it.aria}}" style="position: absolute; right: 12px; bottom: 12px; height: 44px; min-width: 44px; padding: 0 14px; border-radius: 22px; border: 0; background: {{it.btnBg}}; color: {{it.btnFg}}; font-size: 14px; font-weight: 700; box-shadow: 0 6px 18px -8px rgba(0,0,0,0.5)">{{it.btnText}}</button>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h3 style="font-size: 17px; font-weight: 700">{{it.name}}</h3><span style="font-family: Inter, sans-serif; font-size: 17px; font-weight: 600">${{it.price}}</span></div>
+<p style="font-family: {{headFont}}; font-size: 15px; line-height: 1.7; color: {{t.muted}}">「{{it.note}}」</p>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<h2 style="font-family: {{headFont}}; font-size: 28px; font-weight: {{headWeight}}">廚房裡的老朋友</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px">
+<sc-for list="{{pantry}}" as="it" hint-placeholder-count="4">
+<article class="mm-card" style="display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 18px; background: {{t.card}}; border: 1px solid {{t.line}}">
+<img src="{{it.img}}" alt="" style="width: 84px; height: 84px; border-radius: 12px; object-fit: cover">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px">{{it.name}}</b><span style="font-family: Inter, sans-serif; font-size: 15px; color: {{t.muted}}">${{it.price}}</span></div>
+<button onClick="{{it.add}}" aria-label="{{it.aria}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{t.line}}; background: transparent; color: {{t.ink}}; font-size: 20px">+</button>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section id="lookup" style="background: {{t.soft}}">
+<div style="max-width: 1240px; margin: 0 auto; padding: 56px 32px; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="font-family: {{headFont}}; font-size: 30px; font-weight: {{headWeight}}">不用註冊，也查得到訂單</h2>
+<p style="font-size: 16px; line-height: 1.8; color: {{t.muted}}">下單時留手機就好。輸入訂單編號和手機末三碼，就能看到店長備貨到哪一步。</p>
+</div>
+<div style="flex: 1 1 480px; display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 20px; background: {{t.card}}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<label style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.muted}}">訂單編號<input value="A1027" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid {{t.line}}; background: {{t.bg}}; color: {{t.ink}}; font: inherit; font-size: 15px"></label>
+<label style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.muted}}">手機末三碼<input value="328" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid {{t.line}}; background: {{t.bg}}; color: {{t.ink}}; font: inherit; font-size: 15px"></label>
+<button style="align-self: flex-end; height: 44px; padding: 0 22px; border-radius: 22px; border: 0; background: {{t.ink}}; color: {{t.bg}}; font-size: 15px; font-weight: 700">查詢</button>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+<span style="color: {{t.ok}}; font-weight: 700">✓ 已下單</span><span style="flex: 1; height: 2px; background: {{t.ok}}"></span>
+<span style="color: {{t.warnFg}}; font-weight: 700">● 備貨中</span><span style="flex: 1; height: 2px; background: {{t.line}}"></span>
+<span style="color: {{t.muted}}">可取貨</span>
+</div>
+<p style="font-size: 13px; color: {{t.muted}}">店長 14:20 開始備貨，預計 16:00 前可到店取貨。</p>
+</div>
+</div>
+</section>
+
+<footer id="visit" style="max-width: 1240px; margin: 0 auto; padding: 48px 32px 56px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; font-size: 14px; line-height: 1.9; color: {{t.muted}}">
+<div><b style="font-family: Fraunces, serif; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: {{t.ink}}">MiniMarket</b><br>巷口的茶與日常雜貨</div>
+<div><b style="color: {{t.ink}}">來店裡</b><br>[店家地址]<br>週二至週日 10:00–20:00，週一公休</div>
+<div><b style="color: {{t.ink}}">取貨與運送</b><br>到店自取免運費<br>宅配滿 $800 免運，未滿酌收 $80</div>
+<div><b style="color: {{t.ink}}">有問題找店長</b><br>電話 [店家電話]<br>LINE 官方帳號 [帳號]</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["light","dark"],"default":"light"},"headFont":{"editor":"enum","options":["思源黑體","霞鶩文楷","思源宋體"],"default":"思源黑體"},"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { cart: { ethiopia: 1, oolong: 1 } };
+}
+renderVals() {
+const light = (this.props.mode ?? 'light') !== 'dark';
+const t = light ? {
+bg: '#FAF6EF', card: '#FFFFFF', soft: '#F0E8DA', ink: '#2B231D', muted: '#6B5D4F', line: '#E2D6C3',
+brand: '#A63F2A', blush: '#F2C7B6', onBrand: '#FFFFFF', warnBg: '#FBF1DC', warnFg: '#8A5A00', ok: '#1B7A4B', added: '#2B231D', addedFg: '#FAF6EF'
+} : {
+bg: '#18140F', card: '#221C16', soft: '#262019', ink: '#F3EADD', muted: '#BBAA95', line: '#3A3027',
+brand: '#EE8A6E', blush: '#5A2A20', onBrand: '#2A0E06', warnBg: '#3A2C12', warnFg: '#F0C068', ok: '#4CC38A', added: '#F3EADD', addedFg: '#18140F'
+};
+const F = { '思源黑體': ["'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif", '700'], '霞鶩文楷': ["'LXGW WenKai TC', serif", '700'], '思源宋體': ["'Noto Serif TC', serif", '900'] }[this.props.headFont ?? '思源黑體'] || ["'Noto Sans TC', sans-serif", '700'];
+const B = '/_blob/';
+const all = {
+ethiopia: ['衣索比亞咖啡豆', 380, 5, '3299a7d9a59111d017ba172b8f8b8fc1', '淺焙，有柑橘和花香。我早上都手沖這支。'],
+oolong: ['高山烏龍茶包', 120, 70, 'ff9fd0db2a8bf9b049559064a7d29f23', '辦公室回沖三次還很香，最好入門的一包。'],
+jasmine: ['茉莉綠茶', 160, 1, '1e60f2648d5f126cf0b10231cb0d7347', '花香很乾淨，冰鎮後加一點蜂蜜剛好。'],
+oriental: ['東方美人茶', 260, 71, '8578ebfc1d6698ce21c00add0b362768', '天然的蜜香，送長輩不會失手。'],
+drip: ['中焙濾掛咖啡', 180, 74, '81b40e00c1586e2e8bc6699c5d7bdec3', ''],
+cold: ['冷泡茶包六入', 210, 73, '79a9bcf4253d64768c382df4aa1b5af4', ''],
+soy: ['釀造醬油', 110, 2, '4076cd9398e88d5eb529826faa7de670', ''],
+sesame: ['純芝麻油', 160, 89, 'f83d13d825962b0c6619c40dfb79a877', ''],
+salt: ['海鹽', 55, 87, 'f4ed918c7983dbc9f1d50460b1d68b9e', ''],
+nuts: ['原味綜合堅果', 180, 80, 'f4c72d48262fecc4f0daeaebf4d987d3', '']
+};
+const cart = this.state.cart;
+const add = (id) => () => this.setState({ cart: { ...this.state.cart, [id]: (this.state.cart[id] || 0) + 1 } });
+const mk = (id) => {
+const [name, price, stock, blob, note] = all[id];
+const q = cart[id] || 0;
+return { id, name, price, note, img: B + blob, low: stock <= 5, lowText: '剩 ' + stock + ' 件',
+aria: '加入購物車：' + name, add: add(id),
+btnText: q ? '✓ 已加入 ' + q : '+ 加入', btnBg: q ? t.added : t.card, btnFg: q ? t.addedFg : t.ink };
+};
+const ids = Object.keys(cart);
+return {
+t, headFont: F[0], headWeight: F[1],
+picks: ['ethiopia', 'oolong', 'jasmine', 'oriental'].map(mk),
+pantry: ['soy', 'sesame', 'salt', 'nuts'].map(mk),
+cartCount: ids.reduce((s, k) => s + cart[k], 0),
+cartTotal: ids.reduce((s, k) => s + cart[k] * all[k][1], 0),
+perks: [
+{ mark: '免', title: '免註冊下單', body: '留手機就能下單，訂單編號加末三碼隨時查進度。' },
+{ mark: '取', title: '到店自取', body: '下單後店長備好會通知，下班順路來拿。' },
+{ mark: '運', title: '滿 $800 免運', body: '15:00 前下單當天出貨，隔天送達。' },
+{ mark: '問', title: '問店長', body: '不知道怎麼挑？LINE 傳訊息，店長親自回。' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

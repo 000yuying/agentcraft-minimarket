@@ -1,3 +1,3 @@
-.demo-banner{padding:var(--ac-s3);text-align:center;background:var(--ac-brand);color:var(--ac-on-brand);font-size:var(--ac-f14)}
+.demo-banner{padding:var(--ac-s3);text-align:center;background:var(--ac-warning-soft);color:var(--ac-text);font-size:var(--ac-f14)}
 .demo-accounts{display:grid;gap:var(--ac-s2);margin-block:var(--ac-s4)}
 .demo-accounts .btn{white-space:normal;text-align:left;height:auto}
