@@ -125,6 +125,12 @@ MINI-S017 介面改版已合併，重拍 README 的購物頁與店長訂單後�
 
 保留未提交基礎改動，補可見載入／減少動態提示、圖片角落加入鈕、抽屜標題關閉與固定底部小計、品牌主按鈕、圓底 SVG 狀態／頁首圖示、搜尋建議及深色骨架對比。指定 redesign 14／theme 5、其他前端 6／config 3 項通過；兩項規範檢查通過。新增四組主題／尺寸的無資料庫瀏覽器測試，但本機監聽遭 EPERM、沙箱外申請亦遭拒，尚未進入瀏覽器驗證。待 Code Review／人工初驗，未提交或發布，Portal 索引超出可寫範圍未同步。詳見 [初驗修正交接](ai/MINI-S060.md)。
 
+## MINI-S061 UI 元件與圖示規範及現況盤點（2026-12-15）
+
+於 `feat/MINI-S061-ui-guidelines`（已對齊含 MINI-S060 的最新 develop）將 UI 元件與圖示規範以精簡版寫入 AGENTS.md（引用共用工程規範 docs/design/ui-components.md、本專案技術組合、重點摘要與過渡規則；Android 圖示庫待決定），並新增 [UI 盤點](design/ui-inventory.md)，依目前程式（含 `AdminController.kt` 產生的後台 HTML、ui 元件與展示頁）列出頁面、自刻元件、圖示、字型與 token 缺口及分批遷移建議。只改文件，未改程式、套件、快照或鎖檔。
+
+`test:redesign` 14 項、`test:theme` 5 項、`test:config` 3 項及兩項工程規範檢查通過；未執行 Gradle、瀏覽器與視覺驗收。待本人審查，未 commit 或 push；Portal 全域進度超出可寫範圍，請接手者同步。詳見 [MINI-S061 交接](ai/MINI-S061.md)。
+
 ## MINI-S062 develop 自動部署到示範站（2026-12-15）
 
 依本人 2026-12-15 決定「develop 自動部署到測試、main 手動部署到正式」，修改 `.github/workflows/release.yml`：合併到 develop 後建置映像並自動部署到 dev（示範／測試站）；prod 仍只能從 main 由本人手動觸發，「dev 只接受 develop、prod 只接受 main」的檢查保留。README 部署說明同步更新。待審 PR。 詳見 [任務紀錄](ai/MINI-S062.md)。
