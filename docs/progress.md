@@ -128,3 +128,13 @@ MINI-S017 介面改版已合併，重拍 README 的購物頁與店長訂單後�
 ## MINI-S062 develop 自動部署到示範站（2026-12-15）
 
 依本人 2026-12-15 決定「develop 自動部署到測試、main 手動部署到正式」，修改 `.github/workflows/release.yml`：合併到 develop 後建置映像並自動部署到 dev（示範／測試站）；prod 仍只能從 main 由本人手動觸發，「dev 只接受 develop、prod 只接受 main」的檢查保留。README 部署說明同步更新。待審 PR。 詳見 [任務紀錄](ai/MINI-S062.md)。
+
+## MINI-S060 圖示與字型修正（2026-12-15）
+
+元件展示與靜態店面改用 Lucide sprite，自帶 Inter／Fraunces／JetBrains Mono 與授權；僅 MiniMarket 品牌用 Fraunces，其餘標題與錯誤碼使用無襯線。修正頁首單一按鈕展示、品牌 hover、44px 狀態操作及輸入載入提示定位。Security 唯一最小變更為公開 `/fonts/**`、`/icons/**`，API 未改。
+
+redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過。瀏覽器測試缺少 Playwright 而未啟動，未安裝依賴或連網；Spring 匿名資源 HTTP 未實測。後台 Controller 內舊圖示因禁止後端修改仍保留。待 Code Review／畫面驗收，未提交或發布，Portal 全域索引超出可寫範圍未同步。完整紀錄見 [圖示與字型修正交接](ai/MINI-S060.md)。
+
+## MINI-S064 第三輪 Lucide 圖示與自帶字型收尾（2026-12-16）
+
+驗收並修正上一輪：重新產生壞掉的 Lucide sprite、還原設計稿原為純文字的位置、後台（Kotlin 產生）符號與自繪圖示改 Lucide、訂單進度節點改圓圈、修正兩個既有瀏覽器測試缺陷。redesign 16、theme 5、config 3、瀏覽器 4 組、完整 Gradle 測試與規範檢查通過；以本機容器資料庫實際啟動並截圖。中文字型待核准，ui-kit 在 Spring 下的 iframe 限制仍在。待人工初驗與 Code Review，未提交。詳見 [任務紀錄](ai/MINI-S064.md)。

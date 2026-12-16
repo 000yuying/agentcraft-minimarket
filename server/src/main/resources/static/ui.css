@@ -5,7 +5,7 @@
 .ui-button--icon{width:44px;min-height:44px;padding:0;border-radius:22px;background:transparent;color:var(--ac-text);border-color:transparent}
 .ui-button--line{background:var(--ac-line-green);color:var(--ac-on-line);border-color:var(--ac-line-green)}
 .ui-button:hover,.ui-button[data-state=hover]{box-shadow:inset 0 0 0 2px var(--ac-brand)}
-.ui-button:focus-visible,[data-state=focus]{outline:2px solid var(--ac-focus);outline-offset:2px}
+.ui-button:focus-visible,[data-state=focus]:not(.ui-header){outline:2px solid var(--ac-focus);outline-offset:2px}
 .ui-button:disabled,.ui-input:disabled{background:var(--ac-disabled-bg);color:var(--ac-disabled-text);border-color:var(--ac-disabled-text);box-shadow:none;cursor:not-allowed}
 .ui-button[aria-busy=true]{cursor:progress}
 .ui-filter{min-height:44px;min-width:44px;padding:2px 12px;border:1px solid var(--ac-border);border-radius:22px;background:var(--ac-bg);color:var(--ac-text);font-size:14px;font-weight:700}
@@ -34,14 +34,14 @@
 .ui-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 32px;background:var(--ac-bg);border-bottom:1px solid var(--ac-border)}
 .ui-sidebar{width:220px;max-width:100%;padding:16px;background:var(--ac-side);display:grid;gap:8px}
 .ui-toast{display:flex;align-items:center;gap:12px;padding:16px;background:var(--ac-panel);color:var(--ac-panel-text);border-radius:16px}.ui-toast[hidden]{display:none}
-.ui-status{padding:24px;text-align:center;display:grid;justify-items:center;gap:12px;background:var(--ac-bg);border-radius:14px}.ui-status h2{font:700 28px/1.1 var(--ac-heading)}
+.ui-status{padding:24px;text-align:center;display:grid;justify-items:center;gap:12px;background:var(--ac-bg);border-radius:14px}.ui-status h2{font:700 20px/1.3 var(--ac-font)}
 .ui-skeleton{height:24px;width:100%;background:repeating-linear-gradient(90deg,var(--ac-skeleton),var(--ac-skeleton-alt) 50%,var(--ac-skeleton) 100%);border-radius:6px}
 .ui-kit{padding:24px;display:grid;gap:24px;line-height:1.7;font-feature-settings:"tnum" 1}.ui-kit__row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.ui-kit section{display:grid;gap:16px;border-bottom:1px solid var(--ac-border);padding-bottom:24px}.ui-kit__columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 @media(max-width:640px){.ui-header{padding:18px}.ui-drawer{inset:auto 0 0;width:100%;height:85dvh;border-radius:16px 16px 0 0}.ui-drawer__handle{display:block;width:40px;height:4px;border-radius:2px;background:var(--ac-muted);margin:0 auto}}
 .ui-button[aria-invalid=true]{border-color:var(--ac-danger);box-shadow:inset 0 0 0 2px var(--ac-danger)}
-.ui-tab[data-state=focus],.ui-filter[data-state=focus],.ui-input[data-state=focus]{outline:2px solid var(--ac-focus);outline-offset:2px}
+.ui-tab[data-state=focus],.ui-filter[data-state=focus],.ui-input[data-state=focus]:not(.ui-header){outline:2px solid var(--ac-focus);outline-offset:2px}
 .ui-drawer-preview{padding:16px;background:var(--ac-page);border:1px solid var(--ac-border);border-radius:16px;box-shadow:var(--ac-drawer-shadow)}
-.ui-product[data-state=hover],.ui-header[data-state=hover],.ui-sidebar[data-state=hover],.ui-dialog[data-state=hover],.ui-status[data-state=hover],.ui-toast[data-state=hover],.ui-drawer-preview[data-state=hover]{border:1px solid var(--ac-brand)}
+.ui-product[data-state=hover],.ui-sidebar[data-state=hover],.ui-dialog[data-state=hover],.ui-status[data-state=hover],.ui-toast[data-state=hover],.ui-drawer-preview[data-state=hover]{border:1px solid var(--ac-brand)}
 
 /* 初驗修正：載入提示不參與排版，切換 aria-busy 時保留原本尺寸。 */
 .ui-button{position:relative}
@@ -71,3 +71,16 @@
 .ui-kit__columns{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 .ui-header{flex-wrap:wrap;padding-inline:18px}
 @media(min-width:641px){.ui-header{padding-inline:32px}}
+
+.ui-brand{font-family:var(--ac-brand-font)}
+.ui-button--brand:hover,.ui-button--brand[data-state=hover]{background:var(--ac-brand-strong);border-color:var(--ac-brand-strong);box-shadow:none}
+.ui-header .ui-button--icon:disabled{background:transparent;border-color:transparent;color:var(--ac-disabled-text);opacity:.5}
+.ui-status{align-content:start}.ui-status>.ui-button{height:44px;min-height:44px;align-self:start}
+.ui-status__code{font:800 80px/1 var(--ac-font);color:var(--ac-brand)}
+.ui-field{align-content:start;position:relative;padding-bottom:28px}
+.ui-field>.ui-loading,.ui-field>.ui-error{position:absolute;top:100%;transform:translateY(-28px)}
+
+/* Lucide 圖示尺寸：按鈕內 16、圖示按鈕與頁首 18、狀態頁大圖示 28。 */
+.ui-button .ui-icon{width:16px;height:16px}
+.ui-button--icon .ui-icon{width:18px;height:18px}
+.ui-status__icon .ui-icon{width:28px;height:28px}

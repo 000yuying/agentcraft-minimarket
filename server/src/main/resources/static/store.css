@@ -48,3 +48,15 @@
 
 /* 分類、搜尋與查訂單跳轉時平滑捲動；減少動態效果時由 tokens.css 改回立即跳轉。 */
 html{scroll-behavior:smooth}
+
+/* Lucide 圖示尺寸：按鈕 16、頁首 18、關閉 20；商品圖缺漏備援沿用上方設定。 */
+.btn .ui-icon,.pick-add .ui-icon{width:16px;height:16px}
+.action-icon--lg{width:20px;height:20px}
+.quantity button{display:grid;place-items:center}
+.quantity button .ui-icon{width:16px;height:16px}
+/* 訂單進度節點：完成為實心圓加勾，進行中為空心圓加點，未到為空心圓。 */
+.step-mark{width:20px;height:20px;border-radius:50%;border:2px solid var(--ac-border-strong);display:inline-grid;place-items:center;flex:none;box-sizing:border-box}
+.step-mark .ui-icon{width:12px;height:12px;stroke-width:3}
+.order-progress .done .step-mark{background:var(--ac-success);border-color:var(--ac-success);color:var(--ac-bg)}
+.order-progress .current .step-mark{border-color:var(--ac-warning)}
+.step-mark--now::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac-warning)}

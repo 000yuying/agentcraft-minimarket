@@ -122,3 +122,10 @@ td form{margin:0}
 
 .rail-logo,.rail-logo:hover{background:transparent;color:var(--ac-text)}
 .admin-main{background:var(--ac-page)}.login-mark{width:48px;height:48px}
+
+/* Lucide 圖示尺寸：側欄 20、提示與切換 18、縮圖備援 20。 */
+.rail .ui-icon{width:20px;height:20px}
+.theme-toggle .ui-icon,.notice .ui-icon,.field-error .ui-icon{width:18px;height:18px}
+.thumbnail .ui-icon{width:20px;height:20px}
+.notice-success,.field-error{display:flex;align-items:flex-start;gap:var(--ac-s2)}
+.notice-success .ui-icon,.field-error .ui-icon{margin-top:2px}
