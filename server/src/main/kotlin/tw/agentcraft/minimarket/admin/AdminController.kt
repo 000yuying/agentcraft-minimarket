@@ -30,16 +30,18 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
     private fun money(value: Number) = "$ " + NumberFormat.getNumberInstance(Locale.TAIWAN).format(value)
     private fun page(title: String, body: String) = "<!doctype html><html lang=\"zh-Hant-TW\"><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>${escape(title)}－MiniMarket 店家後台</title><link rel=icon href=/favicon.svg type=image/svg+xml><script src=/theme.js></script><link rel=stylesheet href=/tokens.css><link rel=stylesheet href=/admin.css><link rel=stylesheet href=/demo.css><script type=module src=/demo.js></script></head><body>$body<p id=theme-feedback class=sr-only aria-live=polite></p></body></html>"
     private fun status(value: String) = when(value) { "NEW" -> "info" to "新訂單"; "PREPARING" -> "warning" to "備貨中"; else -> "success" to "已完成" }
-    private fun badge(value: String): String { val (kind, text) = status(value); return "<span class='tag tag-$kind'>${if(value == "COMPLETED") "✓" else "●"} $text</span>" }
+    private fun badge(value: String): String { val (kind, text) = status(value); return "<span class='tag tag-$kind'>$text</span>" }
+    // Lucide 圖示：名稱固定來自程式內常數，路徑指向本機 sprite，裝飾性一律 aria-hidden。
+    private fun ic(name: String, size: Int = 18) = "<svg class='ui-icon' width='$size' height='$size' viewBox='0 0 24 24' fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round aria-hidden=true focusable=false><use href='/icons/icons.svg#$name'></use></svg>"
 
     private val logo = "<svg width='24' height='24' viewBox='0 0 48 48' aria-hidden='true'><rect class='mark-ink' x='4' y='5' width='40' height='7' rx='3'/><path class='mark-brand' d='M6 12h36v9H6z'/><rect class='mark-line' x='10' y='27' width='28' height='16' rx='2' stroke-width='4'/></svg>"
     private val fullLogo = "<svg width='48' height='48' viewBox='0 0 48 48' aria-hidden='true'><rect x='4' y='5' width='40' height='5' rx='2.5' class='mark-ink'/><path d='M6 10h9v9H6zM24 10h9v9h-9z' class='mark-brand'/><path d='M15 10h9v9h-9zM33 10h9v9h-9z' class='mark-blush'/><path d='M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z' class='mark-brand'/><path d='M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z' class='mark-blush'/><rect x='10' y='28' width='28' height='15' rx='2' class='mark-line' stroke-width='2.5'/><path d='M24 28v15' class='mark-line' stroke-width='2.5'/></svg>"
-    private val themeToggle = "<button type=button class=theme-toggle data-theme-toggle aria-label='切換顯示模式，目前：淺色'>☼</button>"
+    private val themeToggle = "<button type=button class=theme-toggle data-theme-toggle aria-label='切換顯示模式，目前：淺色'>${ic("sun")}</button>"
     private val icons = mapOf(
-        "orders" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><rect x=4 y=3 width=12 height=14 rx=2 stroke=currentColor stroke-width=1.8 fill=none /><path d='M7 7h6M7 10h6M7 13h4' stroke=currentColor stroke-width=1.8 /></svg>",
-        "products" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><path d='M10 2l7 4v8l-7 4-7-4V6z' stroke=currentColor stroke-width=1.8 fill=none /></svg>",
-        "store" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><path d='M3 9l7-6 7 6v8H3z' stroke=currentColor stroke-width=1.8 fill=none /></svg>",
-        "logout" to "<svg width=20 height=20 viewBox='0 0 20 20' aria-hidden=true><path d='M8 4H4v12h4M12 6l4 4-4 4M16 10H8' stroke=currentColor stroke-width=1.8 fill=none /></svg>",
+        "orders" to ic("clipboard-list", 20),
+        "products" to ic("package", 20),
+        "store" to ic("store", 20),
+        "logout" to ic("log-out", 20),
     )
 
     private fun shell(request: HttpServletRequest, active: String, title: String, actions: String, body: String): String {
@@ -64,11 +66,11 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         <main class=login-page><section class=login-card aria-labelledby=login-title>
         <div class=login-theme>$themeToggle</div><div class=login-brand><span class=login-mark>$fullLogo</span><h1 id=login-title aria-label="MiniMarket 店家後台"><span class="wordmark" role="img" aria-label="MiniMarket"><span class="wordmark-text">MiniMarket</span></span><span class=login-caption>店家後台</span></h1></div>
         <p class=login-hint>請用店家帳號登入，查看訂單與商品庫存。</p>
-        ${if (request.parameterMap.containsKey("logout")) "<p class='notice notice-success' role=status>✓ 已登出，可以關閉這個頁面。</p>" else ""}
+        ${if (request.parameterMap.containsKey("logout")) "<p class='notice notice-success' role=status>${ic("check")}已登出，可以關閉這個頁面。</p>" else ""}
         <form id=login-form class=login-form method=post action=/login>${csrf(request)}
         <div class=form-field><label for=username>帳號</label><input class='input${if(failed) " input-error" else ""}' id=username name=username autocomplete=username autocapitalize=none spellcheck=false required maxlength=160 $invalid></div>
         <div class=form-field><label for=password>密碼</label><input class='input${if(failed) " input-error" else ""}' id=password type=password name=password autocomplete=current-password required $invalid></div>
-        ${if (failed) "<p id=login-error class=field-error role=alert>⚠ 登入失敗，請檢查帳密或稍後再試。連續輸錯多次會暫停登入幾分鐘。</p>" else ""}
+        ${if (failed) "<p id=login-error class=field-error role=alert>${ic("triangle-alert")}<span>登入失敗，請檢查帳密或稍後再試。連續輸錯多次會暫停登入幾分鐘。</span></p>" else ""}
         <button id=login-submit class='btn btn-primary login-submit'>登入</button></form>
         <a class=login-back href=/>回到購物頁</a></section></main><script src=/login.js defer></script>
         """)
@@ -95,9 +97,9 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
             "<li><span>${escape(it.name)}</span>${if(it.stock == 0) "<span class='tag tag-danger'>售完</span>" else "<span class='tag tag-warning'>剩 ${it.stock}</span>"}</li>"
         } + "</ul>" + (if(restock.size > 3) "<p class='muted small'>另有 ${restock.size - 3} 項庫存偏低</p>" else "")
         return "<div class=stats>" +
-            stat("新訂單", fresh, "info", "● 等待店長處理") +
-            stat("備貨中", preparing.size, "warning", if(preparing.isEmpty()) "● 目前沒有備貨中訂單" else "● 最久一筆 ${ago(preparing.minOf { it.time }, now)}建立") +
-            stat("已完成", done.size, "success", "● 已完成金額 <span class=num>${money(doneTotal)}</span>") +
+            stat("新訂單", fresh, "info", "等待店長處理") +
+            stat("備貨中", preparing.size, "warning", if(preparing.isEmpty()) "目前沒有備貨中訂單" else "最久一筆 ${ago(preparing.minOf { it.time }, now)}建立") +
+            stat("已完成", done.size, "success", "已完成金額 <span class=num>${money(doneTotal)}</span>") +
             "<section class='card stat restock-card'><div class=stat-head><h2>需要補貨</h2><a href=/admin/products>看全部</a></div>$restockRows</section></div>"
     }
 
@@ -144,8 +146,8 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         val empty = if(rows.isEmpty()) "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>" else ""
         val from = if(filtered.isEmpty()) 0 else (pageNo - 1) * pageSize + 1
         val pager = "<nav class=pager aria-label=訂單分頁><span class='pager-info muted'>第 <span class=num>$pageNo</span> / <span class=num>$pages</span> 頁・顯示 <span class=num>$from–${(pageNo - 1) * pageSize + rows.size}</span> 筆，共 <span class=num>${filtered.size}</span> 筆</span><span class=pager-buttons>" +
-            (if(pageNo > 1) "<a class=btn href='${link(pageNo - 1)}'>‹ 上一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>‹ 上一頁</span>") +
-            (if(pageNo < pages) "<a class=btn href='${link(pageNo + 1)}'>下一頁 ›</a>" else "<span class='btn is-disabled' aria-disabled=true>下一頁 ›</span>") + "</span></nav>"
+            (if(pageNo > 1) "<a class=btn href='${link(pageNo - 1)}'>上一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>上一頁</span>") +
+            (if(pageNo < pages) "<a class=btn href='${link(pageNo + 1)}'>下一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>下一頁</span>") + "</span></nav>"
         return "<section class='card table-card' aria-label=訂單列表><div class=table-head><nav class=tabs aria-label=訂單狀態>$tabs</nav></div>" +
             "<div class=table-scroll><table class=orders-table><thead><tr><th>訂單</th><th>建立時間</th><th class=right>品項數</th><th class=right>金額</th><th>狀態</th>${if(manager) "<th>店長操作</th>" else ""}</tr></thead><tbody>$body</tbody></table>$empty</div>$pager</section>"
     }
@@ -156,7 +158,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         val now = Instant.now()
         val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone).format(now)
         val here = "/admin" + listOfNotNull(status?.let { "status=$it" }, if(page > 1) "page=$page" else null).joinToString("&").let { if(it.isEmpty()) "" else "?$it" }
-        val refresh = "<a class='btn refresh' href='$here' aria-label='重新整理，最後更新 $stamp'><span class=muted>最後更新</span> <span class=num>$stamp</span> <span aria-hidden=true>↻</span></a>"
+        val refresh = "<a class='btn refresh' href='$here' aria-label='重新整理，最後更新 $stamp'><span class=muted>最後更新</span> <span class=num>$stamp</span></a>"
         return shell(request, "orders", "訂單", refresh, cards(all, now) + chart(all, now.atZone(zone).toLocalDate()) + table(request, all.filter { status == null || it.status == status }, all, status, page))
     }
 
@@ -170,7 +172,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
     fun products(request: HttpServletRequest): String {
         val manager = request.isUserInRole("MANAGER")
         val rows = orders.products().joinToString("") {
-            val image = it.illustration?.takeIf { path -> path.matches(Regex("/products/[a-z0-9-]+\\.webp")) }?.let { path -> "<span class=thumbnail><img src='$path' alt='' loading=lazy width=600 height=600></span>" } ?: "<span class=thumbnail aria-hidden=true>□</span>"
+            val image = it.illustration?.takeIf { path -> path.matches(Regex("/products/[a-z0-9-]+\\.webp")) }?.let { path -> "<span class=thumbnail><img src='$path' alt='' loading=lazy width=600 height=600></span>" } ?: "<span class=thumbnail aria-hidden=true>${ic("image-off", 20)}</span>"
             val tag = when { it.stock == 0 -> "<span class='tag tag-danger'>售完</span>"; it.stock <= 5 -> "<span class='tag tag-warning'>剩 ${it.stock}</span>"; else -> "<span class='tag tag-success'>充足</span>" }
             "<tr><td>$image</td><td>${escape(it.name)}</td><td>${escape(it.category)}</td><td class='num right'>${money(it.unitPrice)}</td><td class='num right'>${it.stock}</td><td>$tag</td>" +
                 (if(manager) "<td><form class=stock-form method=post action=/admin/stock>${csrf(request)}<input type=hidden name=productId value='${it.id}'><input class=input aria-label='${escape(it.name)}新庫存' type=number name=stock min=0 max=2147483647 required value='${it.stock}'><button class='btn btn-sm'>調整庫存</button></form></td>" else "") + "</tr>"
