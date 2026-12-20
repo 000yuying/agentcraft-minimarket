@@ -31,6 +31,7 @@ class StoreSecurity(
         val sessions = tw.agentcraft.minimarket.demo.DemoSessions(settings, jdbc, org.springframework.transaction.support.TransactionTemplate(transactionManager))
         http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders") }
         http.authorizeHttpRequests {
+            it.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/*").permitAll()
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers("/", "/index.html", "/store.js", "/theme.js", "/favicon.svg", "/brand/**", "/fonts/**", "/icons/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
                 .requestMatchers("/admin/stock", "/admin/orders/*/status").hasRole("MANAGER").anyRequest().authenticated()
