@@ -113,3 +113,24 @@ Portal 全域進度不在本工作樹可寫範圍，本輪未同步；請接手�
 未做／限制：次要修正均已實作；1440／390px 真實畫面、旋轉外觀及鍵盤測試因執行權限未驗證，尚待人工初驗。沒有執行需資料庫的既有商店 browser／orders／postman 流程，也未跑後端測試；未處理先前已記錄的展示頁環境存取限制，因本工單禁止修改後端。Portal 全域進度位於本工作樹外，超出可寫範圍未同步，請接手者以本段同步索引。未 commit、push、切換分支、合併或發布。
 
 最終核對：`node --check` 檢查 `ui-kit.js`、`ui.js`、`scripts/test-ui-browser.mjs` 均 exit 0；`git diff --check` exit 0、無輸出。既有未提交檔案均保留，`docs/design/foundation.md` 未修改。
+
+## 圖示與字型修正（2026-12-15）
+
+依本人最新決定，取代上述「不下載字型、系統襯線及自繪圖示」做法。唯讀參考設計畫板 AgentCraft 七個產品設計提案的 MiniMarket、MMCartDrawer、MMStatesSystem、MMStatesError，未搬設計稿 HTML。
+
+- 新增 Lucide 原始圖形 sprite 與 `icons/icon.js`，元件、店面搜尋／購物袋、商品加入／分類備援、數量、進度、關閉、服務與主題切換改用同一組資源。圖示使用 1.8 線寬、round 端點／接合、currentColor、aria-hidden；品牌圖案保留。`ui.js` 重新匯出 icon，店面改用 module 載入獨立圖示 helper，避免匿名店面依賴受保護的展示頁程式。
+- 自帶 Inter、Fraunces 與共通規則的 JetBrains Mono latin 可變字型、完整授權，`@font-face` 使用 Fontsource 各套件 latin unicode-range、100–900、swap。Inter 為介面起始字型、中文使用系統字；Fraunces 僅套用 MiniMarket 品牌字；識別碼使用 JetBrains Mono。第三方版本、來源與授權見 `docs/third-party-licenses.md`。
+- 標題改無襯線，狀態標題為 20px／700；404、500 為 Inter 800 品牌紅大字。頁首 hover／focus 矩陣只示範第一顆圖示按鈕，停用圖示只退色，不加圓框。品牌按鈕 hover 使用 brand-strong，狀態按鈕固定 44px，輸入提示定位於欄位下方，避免載入欄位上移。
+- 唯一後端變更：`StoreSecurity.kt` 的既有 permitAll 靜態資源清單加入 `/fonts/**` 與 `/icons/**`，僅允許匿名讀取靜態字型與圖示。API、交易及業務設定未改。
+- 範圍限制：`AdminController.kt` 產生的後台 SVG 與登出勾號仍保留，因本輪明定不得修改後端（僅例外允許靜態資源 Security）；不能宣稱整個後台已全面替換。既有展示頁存取環境限制亦未調整。
+
+實際驗證：
+
+- 首次 redesign 因測試以 classic script 執行新 module 而失敗；調整測試注入實際 icon helper 後，兩個仍期待舊符號的斷言失敗，更新為檢查 Lucide 與原狀態文字後通過。
+- `npm run test:redesign && npm run test:theme`：16／16、5／5 通過。新增禁用符號、自繪 path、sprite 名稱、線條設定、授權、WOFF2 檔頭、字型路徑／宣告與 Security 公開路徑檢查。
+- `npm run test:config`：3／3 通過；`node --test scripts/test-demo-ui.mjs scripts/test-product-images.mjs`：6／6 通過。
+- `node scripts/check-standard.mjs` 與 `node workspace-packages/engineering-standard/scripts/check.mjs` 通過，僅代表規範引用一致。
+- `node scripts/test-ui-browser.mjs`：exit 1，缺少已列依賴 Playwright（ERR_MODULE_NOT_FOUND），未安裝套件、未連外網，未執行畫面／鍵盤斷言；測試靜態伺服器已補字型與 sprite MIME／路徑。
+- 未執行需要資料庫的 orders／postman／商店 browser 或 Gradle 測試；Security 僅做來源檢查，未驗證 Spring 實際 HTTP 回應。畫面與匿名靜態資源仍待人工驗收。
+
+未切分支、commit、push、merge 或發布。Portal 全域索引超出本工作樹可寫範圍，未同步；接手者請依本段更新，維持待 Code Review，勿標示已畫面驗收。

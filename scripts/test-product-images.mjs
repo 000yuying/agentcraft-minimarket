@@ -1,14 +1,15 @@
+import {icon} from '../server/src/main/resources/static/icons/icon.js';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
 // 執行商店實際的圖片函式；以最小 DOM 替身觸發載入失敗，不需要瀏覽器。
-const source=readFileSync(new URL('../server/src/main/resources/static/store.js',import.meta.url),'utf8');
-const context=vm.createContext({});
+const source=readFileSync(new URL('../server/src/main/resources/static/store.js',import.meta.url),'utf8').replace(/^import .*;\n/, '');
+const context=vm.createContext({icon});
 vm.runInContext(source.slice(source.indexOf('const escape ='),source.indexOf('const storage ='))+source.slice(source.indexOf('const safePhoto ='),source.indexOf('const query ='))+';globalThis.renderImage=image;globalThis.guard=guardImages;',context);
 const categories=['茶葉','咖啡','零食','飲品','調味料','日用品','其他'];
-test('無圖片與不合法路徑皆顯示分類圖示與備援文字',()=>{
+test('無圖片與不合法路徑皆顯示 Lucide image-off 與備援文字',()=>{
  const icons=new Set();
  for(const category of categories){
   for(const illustration of [null,'','https://example.invalid/photo.webp']){
@@ -16,10 +17,10 @@ test('無圖片與不合法路徑皆顯示分類圖示與備援文字',()=>{
    assert.match(html,/商品圖片準備中/);
    assert.match(html,/<svg /);
    assert.doesNotMatch(html,/<img| hidden/);
-   icons.add(html.match(/<path d="([^"]+)"/)[1]);
+   icons.add(html.match(/icons.svg#([^"]+)/)[1]);
   }
  }
- assert.equal(icons.size,7);
+ assert.deepEqual([...icons],['image-off']);
 });
 test('有效圖片有商品 alt、lazy 與固定尺寸，備援先隱藏',()=>{
  const html=context.renderImage({name:'海鹽 "精選"',category:'調味料',illustration:'/products/sea-salt.webp'});

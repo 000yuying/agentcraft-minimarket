@@ -17,3 +17,5 @@ export function showUndo(region, undo, delay=8000, timer=globalThis) {
  resume();
  return dismiss;
 }
+
+export {icon} from './icons/icon.js';

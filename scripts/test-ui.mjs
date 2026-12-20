@@ -38,3 +38,37 @@ test('初驗修正保留載入尺寸、減少動態效果與抽屜結構',()=>{
  for(const raw of blocks){const t={...blocks[0],...raw};assert.ok(ratio(t['on-brand'],t.brand)>=4.5)}
  assert.ok(ratio(blocks[1].skeleton,blocks[1].bg)>1.6);
 });
+
+test('Lucide sprite、靜態畫面與動態圖示不含替代字元或自繪 path',()=>{
+ const sprite=read('icons/icons.svg');
+ for(const file of ['ui-kit.js','store.js','theme.js','icons/icon.js','index.html']){
+  const source=read(file);
+  assert.doesNotMatch(source,/[▦♙✓◷▥⌂⚙▣▯☁◌▤≡⇄◉☾◐♧☼＋－●○↻‹›⚠□]/,file);
+  if(file!=='index.html') assert.doesNotMatch(source,/<path\b|<circle\b|<rect\b/,file);
+ }
+ for(const name of ['menu','search','shopping-bag','x','plus','minus','check','wifi-off','image-off','rotate-cw','copy','chart-no-axes-column','package','clipboard-list','log-out','triangle-alert','store'])assert.ok(sprite.includes(`id="${name}"`));
+ // sprite 必須是良構 XML：每個 symbol 只含圖形，沒有殘留的巢狀 svg 開頭標籤。
+ assert.equal((sprite.match(/<svg\b/g)||[]).length,1);assert.equal((sprite.match(/<\/svg>/g)||[]).length,1);
+ assert.equal((sprite.match(/<symbol\b/g)||[]).length,(sprite.match(/<\/symbol>/g)||[]).length);
+ // 所有被引用的圖示都存在於 sprite；後台 Kotlin 產生的 HTML 也一併檢查。
+ const admin=readFileSync(new URL('../server/src/main/kotlin/tw/agentcraft/minimarket/admin/AdminController.kt',import.meta.url),'utf8');
+ assert.doesNotMatch(admin,/[▦♙✓◷▥⌂⚙▣▯☁◌▤≡⇄◉☾◐♧☼＋●○↻‹›⚠□]/,'AdminController');// 標題分隔的全形「－」是文字，不是圖示。
+ const used=new Set([...['index.html','store.js','ui-kit.js','theme.js'].flatMap(f=>[...read(f).matchAll(/icons\.svg#([a-z-]+)|icon\('([a-z-]+)'\)/g)].map(m=>m[1]||m[2])),...[...admin.matchAll(/ic\("([a-z-]+)"/g)].map(m=>m[1])]);
+ for(const name of used)assert.ok(sprite.includes(`id="${name}"`),`缺少圖示 ${name}`);
+ assert.match(read('icons/icon.js'),/stroke-width="1.8".*stroke-linecap="round".*stroke-linejoin="round".*aria-hidden="true"/);
+ assert.match(read('icons/LICENSE'),/ISC License/);
+});
+test('本機字型的宣告、檔案、授權與公開路徑一致',()=>{
+ for(const name of ['inter','fraunces','jetbrains-mono']){
+  const file=`fonts/${name}-latin-wght-normal.woff2`;
+  assert.match(read(file),/^wOF2/);
+  assert.ok(css.includes(`url("/${file}")`));
+  assert.match(read(`fonts/${name}-LICENSE`),/SIL OPEN FONT LICENSE/i);
+ }
+ const faces=[...css.matchAll(/@font-face\{([^}]+)\}/g)];assert.equal(faces.length,3);
+ for(const [,face] of faces){assert.match(face,/font-weight:100 900/);assert.match(face,/font-display:swap/);assert.match(face,/unicode-range:U\+0000-00FF/)}
+ assert.doesNotMatch(css,/ui-serif|Georgia|Noto Serif TC|fonts.googleapis/);
+ assert.match(css,/--ac-font:Inter/);
+ const security=readFileSync(new URL('../server/src/main/kotlin/tw/agentcraft/minimarket/orders/StoreSecurity.kt',import.meta.url),'utf8');
+ assert.match(security,/"\/fonts\/\*\*", "\/icons\/\*\*"/);
+});
