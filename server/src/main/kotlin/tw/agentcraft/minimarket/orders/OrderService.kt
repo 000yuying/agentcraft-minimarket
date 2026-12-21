@@ -9,11 +9,29 @@ import java.math.BigDecimal
 
 class OrderConflict(message: String) : RuntimeException(message)
 class OrderMissing : RuntimeException("訂單不存在")
+class ProductMissing : RuntimeException("商品不存在")
+data class ProductVariant(val label: String, val product: CatalogProduct)
+data class ProductDetail(val product: CatalogProduct, val variants: List<ProductVariant>)
 data class CartRequest(val lines: List<CartLine>)
 data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant)
 
 @Service
 class OrderService(private val jdbc: JdbcTemplate) {
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    fun product(id: Long): ProductDetail {
+        require(id > 0) { "商品識別必須大於零" }
+        val product = jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products WHERE id=?", { rs, _ ->
+            CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
+        }, id).firstOrNull() ?: throw ProductMissing()
+        val variants = jdbc.query("""
+            SELECT v.label,p.id,p.name,p.unit_price,p.stock,p.category,p.illustration
+            FROM product_variants v JOIN products p ON p.id=v.sku_id
+            WHERE v.product_id=? ORDER BY v.position,p.id
+        """.trimIndent(), { rs, _ ->
+            ProductVariant(rs.getString("label"), CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration")))
+        }, id)
+        return ProductDetail(product, variants.ifEmpty { listOf(ProductVariant("單一規格", product)) })
+    }
     fun products(): List<CatalogProduct> = jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products ORDER BY id") { rs, _ ->
         CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
     }

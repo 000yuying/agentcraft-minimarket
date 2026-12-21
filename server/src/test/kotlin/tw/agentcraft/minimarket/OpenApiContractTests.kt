@@ -104,4 +104,24 @@ class OpenApiContractTests {
         }
     }
 
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品詳情正常 缺貨 未知及非法識別碼`() {
+        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "合成測試商品", java.math.BigDecimal("120.00"), 0)
+        val detail = tw.agentcraft.minimarket.orders.ProductDetail(product, listOf(tw.agentcraft.minimarket.orders.ProductVariant("測試規格", product)))
+        org.mockito.Mockito.`when`(orders.product(60001)).thenReturn(detail)
+        org.mockito.Mockito.`when`(orders.product(60002)).thenThrow(tw.agentcraft.minimarket.orders.ProductMissing())
+        org.mockito.Mockito.`when`(orders.product(0)).thenThrow(IllegalArgumentException("商品識別必須大於零"))
+        val response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products/60001")).andReturn().response
+        kotlin.test.assertEquals(200, response.status)
+        val json = JsonMapper.builder().build().readTree(response.contentAsString)
+        kotlin.test.assertEquals(60001L, json.path("product").path("id").asLong())
+        kotlin.test.assertEquals("測試規格", json.path("variants").get(0).path("label").asString())
+        kotlin.test.assertEquals(0, json.path("variants").get(0).path("product").path("stock").asInt())
+        kotlin.test.assertEquals(404, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products/60002")).andReturn().response.status)
+        for (id in listOf("0", "abc", "9223372036854775808")) {
+            kotlin.test.assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products/$id")).andReturn().response.status)
+        }
+    }
+
 }
