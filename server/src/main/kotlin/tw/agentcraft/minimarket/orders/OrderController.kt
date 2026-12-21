@@ -9,6 +9,7 @@ import java.util.UUID
 @RequestMapping("/api")
 class OrderController(private val orders: OrderService) {
     @GetMapping("/products") fun products() = orders.products()
+    @GetMapping("/products/{id}") fun product(@PathVariable id: Long) = orders.product(id)
     @PostMapping("/cart/quote") fun quote(@RequestBody request: CartRequest) = orders.quote(request)
     @PostMapping("/orders") @ResponseStatus(HttpStatus.CREATED)
     fun create(@RequestHeader("Idempotency-Key") key: UUID, @RequestBody request: CartRequest) = orders.create(key, request)
@@ -23,4 +24,7 @@ class OrderController(private val orders: OrderService) {
     @ExceptionHandler(OrderMissing::class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     fun missing() = mapOf("error" to "訂單不存在")
+    @ExceptionHandler(ProductMissing::class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    fun productMissing() = mapOf("error" to "商品不存在")
 }

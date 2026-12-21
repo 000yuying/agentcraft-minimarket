@@ -231,6 +231,58 @@
         }
       }
     },
+    "/api/products/{id}": {
+      "get": {
+        "summary": "取得商品規格及各自可售庫存",
+        "description": "每個規格的 product.id 是既有報價、下單與後台庫存使用的可售 SKU。規格各有獨立價格與庫存；庫存為查詢快照，不保留庫存。無規格設定時回傳原商品的單一規格。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "非法識別碼（非正整數、超出 int64 或格式錯誤）"
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "商品不存在"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/checkout/options": {
       "get": {
         "summary": "免註冊取得取貨方式、運費與免運門檻；店家未設定運費的方式不可選",
@@ -457,6 +509,38 @@
             }
           }
         ]
+      },
+      "ProductDetail": {
+        "type": "object",
+        "required": [
+          "product",
+          "variants"
+        ],
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "product"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "product": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
       },
       "Error": {
         "type": "object",

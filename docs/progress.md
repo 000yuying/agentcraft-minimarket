@@ -145,6 +145,10 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 驗收並修正上一輪：重新產生壞掉的 Lucide sprite、還原設計稿原為純文字的位置、後台（Kotlin 產生）符號與自繪圖示改 Lucide、訂單進度節點改圓圈、修正兩個既有瀏覽器測試缺陷。redesign 16、theme 5、config 3、瀏覽器 4 組、完整 Gradle 測試與規範檢查通過；以本機容器資料庫實際啟動並截圖。中文字型待核准，ui-kit 在 Spring 下的 iframe 限制仍在。待人工初驗與 Code Review，未提交。詳見 [任務紀錄](ai/MINI-S064.md)。
 
+## MINI-S021 商品規格與獨立庫存 API（2026-12-21）
+
+新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
+
 ## MINI-S023 後端：結帳試算（免註冊）（2026-12-21）
 
 新增 `GET /api/checkout/options` 與 `POST /api/checkout/quote`：取貨方式、運費、免運與固定金額優惠碼試算，不建立訂單、不收個資、無 Migration。運費、免運門檻與優惠碼預設不設定，目前只有到店自取可選。Gradle 建置 66 項（17 項需資料庫略過）通過；臨時 PostgreSQL 上 `npm run test:orders` 64 項全部通過。未提交、未人工驗收、未部署；待決定事項與限制見 [任務交接](ai/MINI-S023.md)。
