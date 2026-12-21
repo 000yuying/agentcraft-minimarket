@@ -144,3 +144,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S064 第三輪 Lucide 圖示與自帶字型收尾（2026-12-16）
 
 驗收並修正上一輪：重新產生壞掉的 Lucide sprite、還原設計稿原為純文字的位置、後台（Kotlin 產生）符號與自繪圖示改 Lucide、訂單進度節點改圓圈、修正兩個既有瀏覽器測試缺陷。redesign 16、theme 5、config 3、瀏覽器 4 組、完整 Gradle 測試與規範檢查通過；以本機容器資料庫實際啟動並截圖。中文字型待核准，ui-kit 在 Spring 下的 iframe 限制仍在。待人工初驗與 Code Review，未提交。詳見 [任務紀錄](ai/MINI-S064.md)。
+
+## MINI-S023 後端：結帳試算（免註冊）（2026-12-21）
+
+新增 `GET /api/checkout/options` 與 `POST /api/checkout/quote`：取貨方式、運費、免運與固定金額優惠碼試算，不建立訂單、不收個資、無 Migration。運費、免運門檻與優惠碼預設不設定，目前只有到店自取可選。Gradle 建置 66 項（17 項需資料庫略過）通過；臨時 PostgreSQL 上 `npm run test:orders` 64 項全部通過。未提交、未人工驗收、未部署；待決定事項與限制見 [任務交接](ai/MINI-S023.md)。
