@@ -149,6 +149,10 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
 
+## MINI-S025 購物車抽屜（2026-12-21）
+
+新增獨立抽屜 JS／CSS，首頁沿用既有購物車、報價及下單 API，加入固定標題／底部操作、手機全螢幕、空車、移除復原與動態觸發鈕焦點管理。4 項新增單元與既有 redesign 16 項、兩項規範檢查通過；瀏覽器因 listen EPERM 且沙箱外申請遭拒，未進入畫面驗證。跨頁尚未完整接入，待 MINI-S022 與全站範圍確認；免運／規格／加購／最近看過缺契約，停止相關部分並待本人決定。未提交、推送或發布，Portal 超出可寫範圍未同步。詳見 [交接紀錄](ai/MINI-S025.md)。
+
 ## MINI-S028 訪客查單與進度後端（2026-12-22）
 
 新增 `POST /api/orders/lookup`（訂單編號＋手機末三碼）、V8 遷移（可讀訂單編號、手機末三碼欄位、狀態歷程）與雙層失敗限流，查無與不符回相同 404。`gradlew test build` 與臨時 PostgreSQL 上 `npm run test:orders` 通過。手機末三碼目前無寫入路徑、付款與物流資料不存在，列為待決定。待驗證與人工驗收，未 commit。詳見 [任務紀錄](ai/MINI-S028.md)。

@@ -43,3 +43,7 @@
 
 新增：`orders/OrderLookup.kt`、`db/migration/V8__order_lookup.sql`、兩個測試檔。修改：`postman/specs/minimarket.json`（僅新增路徑與兩個 schema）、`StoreSecurity.kt`（一行）、`OpenApiContractTests.kt`（一行 MockBean，因新控制器依賴 OrderLookupService）。
 注意：V8 版本號若與其他分支（#25～#28）同時合併，需協調順序；他們目前都未新增 migration。
+
+## 併入最新 develop 時的補充（2026-12-23）
+
+示範重置（`DemoReset`）與本機 `scripts/seed-demo.mjs` 補上清除 `order_status_events`、`order_number_counters`，順序為明細 → 狀態歷程 → 訂單 → 流水號 → 商品。原本歷程靠外鍵連動刪除，流水號則沒有清除，重置後範例訂單的編號會一直往後跳。`DemoResetIntegrationTests` 新增一項測試：下單並變更狀態後連續重置兩次，核對歷程筆數與每日編號。
