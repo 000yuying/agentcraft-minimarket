@@ -160,6 +160,420 @@
         ]
       }
     },
+    "/api/admin/products": {
+      "get": {
+        "summary": "店長取得全部商品與規格分組",
+        "description": "依商品 id 排序，未分頁。每筆含實際設定的規格（未設定時為空陣列）與 variantOf（此 SKU 已是哪個商品的規格）。需店長登入 Session；寫入請求須帶 X-CSRF-TOKEN 標頭（與後台表單相同的 CSRF token）。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminProduct"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "店長新增商品（可售 SKU）",
+        "description": "新增一列可售商品，價格與庫存即為此 SKU 的權威資料；建立後即出現在既有商品列表（目前沒有草稿或下架狀態）。需店長登入 Session；寫入請求須帶 X-CSRF-TOKEN 標頭（與後台表單相同的 CSRF token）。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminNewProduct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已建立",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "欄位缺漏、格式錯誤或含未知欄位",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}": {
+      "get": {
+        "summary": "店長取得單一商品與規格",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "非法識別碼",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "店長整筆更新商品基本資料（不含庫存）",
+        "description": "整筆取代名稱、分類、售價與照片路徑；省略 illustration 視為移除照片。庫存請用 /stock，避免覆蓋同時間下單扣掉的數量。已成立訂單保留下單當時的品名與單價。需店長登入 Session；寫入請求須帶 X-CSRF-TOKEN 標頭（與後台表單相同的 CSRF token）。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "欄位缺漏、格式錯誤或含未知欄位",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}/stock": {
+      "put": {
+        "summary": "店長設定 SKU 庫存（絕對數量）",
+        "description": "與既有後台 /admin/stock 表單相同，設定為指定數量而非加減。需店長登入 Session；寫入請求須帶 X-CSRF-TOKEN 標頭（與後台表單相同的 CSRF token）。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminStockChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "庫存缺漏、負數或非整數",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}/variants": {
+      "put": {
+        "summary": "店長整組設定商品規格",
+        "description": "以陣列順序作為顯示順序，整組取代；空陣列代表取消分組，前台商品詳情回到「單一規格」。每個規格連結一個既有 SKU（可含商品自己），不自動建立商品。一個 SKU 只能屬於一個商品的規格，且不可巢狀。需店長登入 Session；寫入請求須帶 X-CSRF-TOKEN 標頭（與後台表單相同的 CSRF token）。",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminVariantsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "欄位缺漏、重複、超過 50 個或 SKU 不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登入（不導向登入頁）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "已登入但不是店長，或寫入請求缺少有效 CSRF token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SKU 已屬於其他商品，或形成巢狀分組",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/demo": {
       "get": {
         "summary": "取得公開示範設定（非示範站回 404）",
@@ -312,6 +726,185 @@
                 "quantity": {
                   "type": "integer",
                   "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "AdminError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminProduct": {
+        "type": "object",
+        "required": [
+          "product",
+          "variants",
+          "variantOf"
+        ],
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
+          },
+          "variants": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "position",
+                "product"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "product": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "variantOf": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "此 SKU 已是哪個商品的規格；不屬於其他商品時為 null。"
+          }
+        }
+      },
+      "AdminNewProduct": {
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "unitPrice",
+          "stock"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "前後空白會去除"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "illustration": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^/products/[a-z0-9-]+\\.webp$",
+            "description": "站內既有商品照片路徑；尚未提供上傳。"
+          }
+        }
+      },
+      "AdminProductChange": {
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "unitPrice"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "unitPrice": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "illustration": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^/products/[a-z0-9-]+\\.webp$"
+          }
+        }
+      },
+      "AdminStockChange": {
+        "type": "object",
+        "required": [
+          "stock"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "AdminVariantsChange": {
+        "type": "object",
+        "required": [
+          "variants"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "variants": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "skuId",
+                "label"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "skuId": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "description": "前後空白會去除；同一商品內不得重複"
                 }
               }
             }
