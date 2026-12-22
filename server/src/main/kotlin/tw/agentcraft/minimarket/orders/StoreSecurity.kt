@@ -47,6 +47,8 @@ class StoreSecurity(
             it.authenticationEntryPoint { request, response, exception ->
                 val path = request.servletPath
                 when {
+                    // MINI-S031：後台 JSON API 未登入回 401，與已登入但權限不足的 403 區分。
+                    request.requestURI.removePrefix(request.contextPath).startsWith("/api/admin/") -> response.sendError(401)
                     path.startsWith("/api/") -> apiEntryPoint.commence(request, response, exception)
                     path == "/admin" || path.startsWith("/admin/") -> loginEntryPoint.commence(request, response, exception)
                     else -> response.sendError(404)

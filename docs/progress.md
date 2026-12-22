@@ -148,3 +148,9 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S021 商品規格與獨立庫存 API（2026-12-21）
 
 新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
+
+## MINI-S031 後台訂單管理 JSON API（2026-12-22）
+
+既有 HTML 後台（/admin 列表與表單推進狀態）保留不動，新增只限店長的 `GET /api/admin/orders`（狀態篩選、訂單編號搜尋、分頁、排序、各狀態數量）、`GET /api/admin/orders/{id}`（揀貨清單、下一狀態）與 `POST /api/admin/orders/{id}/status`（沿用 NEW→PREPARING→COMPLETED，只能前進一步，衝突回 409），並更新 OpenAPI。未登入回 401、店員回 403。沒有新增 Migration 或依賴。
+
+`server/gradlew -p server --offline test build --no-daemon`（Java 21）BUILD SUCCESSFUL，68 項，17 項因未設外部資料庫略過，新增 7 項通過；臨時 PostgreSQL 執行 `npm run test:orders` BUILD SUCCESSFUL，66 項，2 項（示範重置）略過；`node scripts/check-standard.mjs` 一致。出貨狀態、寄件代碼與物流商、通知顧客、出貨期限、店員是否可讀等產品規則待本人決定，未實作。待 Code Review 與人工驗收，未提交。詳見 [MINI-S031 紀錄](ai/MINI-S031.md)。

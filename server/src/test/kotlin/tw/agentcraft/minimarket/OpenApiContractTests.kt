@@ -28,6 +28,7 @@ class OpenApiContractTests {
 
     @MockitoBean private lateinit var orders: OrderService
     @MockitoBean private lateinit var jdbc: JdbcTemplate
+    @MockitoBean private lateinit var adminOrders: tw.agentcraft.minimarket.admin.orders.AdminOrderService
 
     private val operations = setOf("get", "put", "post", "delete", "patch", "head", "options", "trace")
 
