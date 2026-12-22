@@ -148,3 +148,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S021 商品規格與獨立庫存 API（2026-12-21）
 
 新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
+
+## MINI-S045 下單重複送出防止（2026-12-22）
+
+核對後端既有 Idempotency-Key＋advisory lock＋request_key UNIQUE 已能保證同識別只建一筆，未改主程式、無 migration。新增 7 項真實 HTTP／PostgreSQL 併發測試（20 連線同識別只建一筆且扣一次庫存等）並在 OpenAPI 補參數說明。與設計稿 MM-19 的「10 分鐘內同內容攔截」仍有落差，待決定項見 [任務紀錄](ai/MINI-S045.md)。待 Code Review；未 commit，Portal 未同步。
