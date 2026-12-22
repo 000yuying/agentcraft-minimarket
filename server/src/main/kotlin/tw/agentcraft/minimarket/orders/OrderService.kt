@@ -7,9 +7,12 @@ import tw.agentcraft.minimarket.cart.domain.*
 import java.util.UUID
 import java.math.BigDecimal
 
-class OrderConflict(message: String) : RuntimeException(message)
+open class OrderConflict(message: String) : RuntimeException(message)
 class OrderMissing : RuntimeException("訂單不存在")
 class ProductMissing : RuntimeException("商品不存在")
+/** MINI-S041：送單當下（已鎖定商品列）庫存不足的品項；available 為鎖定時的實際庫存。 */
+data class StockShortage(val productId: Long, val name: String, val requested: Int, val available: Int)
+class StockShortageConflict(val shortages: List<StockShortage>) : OrderConflict("有 ${shortages.size} 樣商品庫存不足，請調整數量後再送出")
 data class ProductVariant(val label: String, val product: CatalogProduct)
 data class ProductDetail(val product: CatalogProduct, val variants: List<ProductVariant>)
 data class CartRequest(val lines: List<CartLine>)
@@ -55,7 +58,10 @@ class OrderService(private val jdbc: JdbcTemplate) {
         val catalog = jdbc.query("SELECT id,name,unit_price,stock FROM products WHERE id IN (${ids.joinToString(",") { "?" }}) ORDER BY id FOR UPDATE", { rs, _ ->
             CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"))
         }, *ids.toTypedArray())
-        if (request.lines.any { line -> catalog.any { it.id == line.productId && it.stock < line.quantity } }) throw OrderConflict("商品庫存不足，請重新報價")
+        val shortages = request.lines.sortedBy { it.productId }.mapNotNull { line ->
+            catalog.firstOrNull { it.id == line.productId && it.stock < line.quantity }?.let { StockShortage(it.id, it.name, line.quantity, it.stock) }
+        }
+        if (shortages.isNotEmpty()) throw StockShortageConflict(shortages)
         val quote = quoteCart(request.lines, catalog)
         val id = UUID.randomUUID()
         jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,?)", id, key, fingerprint, quote.total)

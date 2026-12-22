@@ -87,7 +87,21 @@
             "description": "非法輸入"
           },
           "409": {
-            "description": "庫存不足或重送內容衝突"
+            "description": "庫存不足或重送內容衝突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StockShortageError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "429": {
             "description": "同 IP 每分鐘超過 10 次下單",
@@ -467,6 +481,74 @@
             }
           }
         }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "給使用者看的繁體中文錯誤訊息"
+          }
+        }
+      },
+      "StockShortage": {
+        "type": "object",
+        "required": [
+          "productId",
+          "name",
+          "requested",
+          "available"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "購物車要求的數量"
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "送單當下鎖定商品列時的實際庫存；0 代表售完"
+          }
+        }
+      },
+      "StockShortageError": {
+        "type": "object",
+        "required": [
+          "error",
+          "code",
+          "shortages"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "examples": [
+              "有 1 樣商品庫存不足，請調整數量後再送出"
+            ]
+          },
+          "code": {
+            "const": "INSUFFICIENT_STOCK"
+          },
+          "shortages": {
+            "type": "array",
+            "minItems": 1,
+            "description": "依商品識別遞增排序，只列不足的品項",
+            "items": {
+              "$ref": "#/components/schemas/StockShortage"
+            }
+          }
+        },
+        "description": "MINI-S041：庫存不足時 code 為 INSUFFICIENT_STOCK 並附 shortages；同一 Idempotency-Key 內容不同時只有 error。庫存檢查在交易內鎖定商品列後進行，整張購物車不成立、不扣任何庫存。"
       }
     }
   }
