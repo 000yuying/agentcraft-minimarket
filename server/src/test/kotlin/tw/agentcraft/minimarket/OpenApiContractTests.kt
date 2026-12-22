@@ -27,6 +27,7 @@ class OpenApiContractTests {
     @Autowired private lateinit var mvc: org.springframework.test.web.servlet.MockMvc
 
     @MockitoBean private lateinit var orders: OrderService
+    @MockitoBean private lateinit var lookups: tw.agentcraft.minimarket.orders.OrderLookupService
     @MockitoBean private lateinit var jdbc: JdbcTemplate
 
     private val operations = setOf("get", "put", "post", "delete", "patch", "head", "options", "trace")

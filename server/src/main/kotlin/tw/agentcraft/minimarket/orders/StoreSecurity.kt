@@ -29,7 +29,7 @@ class StoreSecurity(
     @Bean fun security(http: HttpSecurity): SecurityFilterChain {
         val throttle = LoginThrottle()
         val sessions = tw.agentcraft.minimarket.demo.DemoSessions(settings, jdbc, org.springframework.transaction.support.TransactionTemplate(transactionManager))
-        http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders") }
+        http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders", "/api/orders/lookup") }
         http.authorizeHttpRequests {
             it.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/*").permitAll()
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
