@@ -149,6 +149,10 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
 
+## MINI-S025 購物車抽屜（2026-12-21）
+
+新增獨立抽屜 JS／CSS，首頁沿用既有購物車、報價及下單 API，加入固定標題／底部操作、手機全螢幕、空車、移除復原與動態觸發鈕焦點管理。4 項新增單元與既有 redesign 16 項、兩項規範檢查通過；瀏覽器因 listen EPERM 且沙箱外申請遭拒，未進入畫面驗證。跨頁尚未完整接入，待 MINI-S022 與全站範圍確認；免運／規格／加購／最近看過缺契約，停止相關部分並待本人決定。未提交、推送或發布，Portal 超出可寫範圍未同步。詳見 [交接紀錄](ai/MINI-S025.md)。
+
 ## MINI-S041 結帳時庫存不足擋下（後端，2026-12-22）
 
 先以 PostgreSQL 多執行緒測試核對既有下單：依商品識別排序鎖列、條件扣庫存與整單回滾已能防止超賣與死結（20 執行緒搶 5 件恰成立 5 筆）；落差是 409 未列出不足品項。補上 `code: INSUFFICIENT_STOCK` 與 `shortages`（商品、要求數量、目前庫存），保留 `error` 欄位相容；OpenAPI 只追加 schema。未新增 migration。`npm run test:orders` 65 項 0 失敗、`gradlew test build` 通過、規範檢查一致。整單拒絕或部分成立、是否預扣保留庫存、報價 API 400／409 不一致列為待決定。待 Code Review 與人工驗收，未提交；Portal 全域進度未同步。詳見 [MINI-S041 紀錄](ai/MINI-S041.md)。
