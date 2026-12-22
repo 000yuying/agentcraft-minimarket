@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 /** MINI-S041：庫存不足 409 回應的 JSON 形狀需與 OpenAPI StockShortageError 一致。 */
 @org.springframework.context.annotation.Import(tw.agentcraft.minimarket.demo.DemoSettings::class)
-@WebMvcTest
+@WebMvcTest(OrderController::class)
 class StockShortageContractTests {
     @Autowired private lateinit var mvc: MockMvc
     @MockitoBean private lateinit var orders: OrderService
