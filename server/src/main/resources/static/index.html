@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant-TW" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MiniMarket｜巷口的茶與日常雜貨</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="/theme.js"></script><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/store.css"><link rel="stylesheet" href="/demo.css"><script type="module" src="/store.js"></script><script type="module" src="/demo.js"></script></head><body>
+<title>MiniMarket｜巷口的茶與日常雜貨</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="/theme.js"></script><link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/store.css"><link rel="stylesheet" href="/cart-drawer.css"><link rel="stylesheet" href="/demo.css"><script type="module" src="/store.js"></script><script type="module" src="/demo.js"></script></head><body>
 <a class="skip-link" href="#picks">跳到商品</a>
 <div class="announcement">今天 15:00 前下單，當天出貨　·　宅配滿 $800 免運　·　到店自取不收運費</div>
 <header class="topbar wrap"><a class="logo" href="/" aria-label="MiniMarket 首頁"><svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="5" width="40" height="5" rx="2.5" class="mark-ink"/><path d="M6 10h9v9H6zM24 10h9v9h-9z" class="mark-brand"/><path d="M15 10h9v9h-9zM33 10h9v9h-9z" class="mark-blush"/><path d="M6 19a4.5 4.5 0 0 0 9 0zM24 19a4.5 4.5 0 0 0 9 0z" class="mark-brand"/><path d="M15 19a4.5 4.5 0 0 0 9 0zM33 19a4.5 4.5 0 0 0 9 0z" class="mark-blush"/><rect x="10" y="28" width="28" height="15" rx="2" class="mark-line" stroke-width="2.5"/><path d="M24 28v15" class="mark-line" stroke-width="2.5"/></svg><span class="brand-copy"><span class="wordmark" role="img" aria-label="MiniMarket"><span class="wordmark-text">MiniMarket</span></span><span class="tagline">巷口的茶與日常雜貨</span></span></a><nav id="header-categories" aria-label="商品分類"></nav><div class="head-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-label="切換顯示模式，目前：淺色"></button><a class="btn" href="#lookup"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/icons/icons.svg#search"></use></svg>查訂單</a><button id="open-cart" type="button" class="cart-button"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/icons/icons.svg#shopping-bag"></use></svg><span>購物車</span> <span><span class="tag tag-brand num" data-count>0</span> · <b class="num" data-cart-total>$0</b></span></button></div></header>
@@ -18,12 +18,14 @@
 </main><footer id="visit" class="wrap footer"><div class="footer-grid"><div><span class="wordmark" role="img" aria-label="MiniMarket"><span class="wordmark-text">MiniMarket</span></span><p>巷口的茶與日常雜貨</p></div><div><h2>來店裡</h2><p>[店家地址]<br>週二至週日 10:00–20:00，週一公休</p></div><div><h2>取貨與運送</h2><p>到店自取免運費<br>宅配滿 $800 免運，未滿酌收 $80</p></div><div><h2>有問題找店長</h2><p>電話 [店家電話]<br>LINE 官方帳號 [帳號]</p></div></div><div class="footer-bottom"><a href="/admin">店家後台</a><details><summary>關於此示範</summary><p>本機示範商店，不提供付款與配送。金額與庫存以伺服器為準；訂單識別碼是查詢憑證，請妥善保管。</p></details></div></footer>
 <dialog id="cart-dialog" class="drawer" aria-labelledby="cart-title">
  <section id="cart" tabindex="-1">
-  <div class="cart-heading"><h2 id="cart-title">購物車</h2><button id="close-cart" type="button" class="btn" aria-label="關閉購物車"><svg class="action-icon action-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/icons/icons.svg#x"></use></svg></button></div>
-  <div id="cart-lines"></div>
+  <div class="cart-heading"><h2 id="cart-title">購物車</h2><span class="muted"><span data-count>0</span> 件</span><button id="close-cart" type="button" class="btn" aria-label="關閉購物車"><svg class="action-icon action-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/icons/icons.svg#x"></use></svg></button></div>
+  <div class="cart-content"><div id="cart-lines"></div><div id="cart-undo" hidden><span id="undo-message" role="status"></span><button id="undo-cart" type="button">復原</button></div></div>
+  <div class="cart-footer">
   <p id="quote-message" aria-live="polite"></p>
-  <p class="total">合計 <strong id="total" class="num">—</strong></p>
+  <p class="total">小計 <strong id="total" class="num">—</strong></p>
   <button id="checkout" type="button" class="btn btn-primary" disabled>建立訂單</button>
-  <p class="muted small">示範結帳：建立訂單即扣庫存，不會實際收款。</p>
+  <p class="muted small">示範結帳：建立訂單即扣庫存，不會實際收款。</p><button type="button" class="cart-continue" data-cart-close>繼續逛逛</button>
+  </div>
  </section>
 </dialog>
 <dialog id="success-dialog" aria-labelledby="success-title"><h2 id="success-title" class="success">訂單已建立</h2><div id="success-result"></div><button id="close-success" type="button" class="btn btn-primary">繼續選購</button></dialog>

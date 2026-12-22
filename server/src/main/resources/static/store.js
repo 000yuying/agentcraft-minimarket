@@ -4,8 +4,9 @@ const $ = id => document.getElementById(id);
 const money = value => `$${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const storage = {get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單識別碼。';}}};
+import {initCartDrawer} from './cart-drawer.js';
 const LOW_STOCK = 5;
-let products = [], category = '全部', cart = [], quote = null, quotedCart = null, revision = 0, busy = false, retryKey = null;
+let products = [], category = '全部', cart = [], quote = null, quotedCart = null, revision = 0, busy = false, retryKey = null, removedLine = null;
 try { const saved = JSON.parse(storage.get('mini-cart') || '[]'); if(Array.isArray(saved)) cart = saved.filter(l => Number.isSafeInteger(l.productId) && l.productId>0 && Number.isSafeInteger(l.quantity) && l.quantity>0).filter((l,i,a)=>a.findIndex(x=>x.productId===l.productId)===i); } catch {}
 
 async function api(path, body, key) {
@@ -84,11 +85,25 @@ async function loadProducts() {
 }
 function estimate() {return cart.reduce((sum,l)=>sum+(products.find(p=>p.id===l.productId)?.unitPrice||0)*l.quantity,0);}
 function renderCart() {
+ const focused=document.activeElement;
+ const focusKey=focused?.closest('#cart-lines button') ? ['change','remove'].find(key=>focused.dataset[key]) : null;
+ const focusValue=focusKey?focused.dataset[focusKey]:null, focusDelta=focused?.dataset?.delta;
+
  const count=cart.reduce((n,l)=>n+l.quantity,0);
  document.querySelectorAll('[data-count]').forEach(el=>el.textContent=count);
  document.querySelectorAll('[data-cart-total]').forEach(el=>el.textContent=money(quote?quote.total:estimate()));
- $('cart-lines').innerHTML=cart.map(l=>{const p=products.find(p=>p.id===l.productId);const name=escape(p?.name||'商品已下架');return `<article class="cart-line"><div class="thumb">${image(p)}</div><div><h3>${name}</h3><div class="unit num">${p?money(p.unitPrice):'—'} / 件</div></div><div class="cart-controls"><div class="quantity"><button type="button" data-change="${l.productId}" data-delta="-1" aria-label="減少${escape(p?.name||'商品')}數量" ${busy||l.quantity<=1?'disabled':''}>${icon('minus')}</button><span class="num" aria-label="數量">${l.quantity}</span><button type="button" data-change="${l.productId}" data-delta="1" aria-label="增加${escape(p?.name||'商品')}數量" ${busy||!p||l.quantity>=p.stock?'disabled':''}>${icon('plus')}</button></div><button type="button" class="remove" aria-label="移除${escape(p?.name||'商品')}" data-remove="${l.productId}" ${busy?'disabled':''}>移除</button><strong class="num">${quote?money(quote.lines.find(x=>x.productId===l.productId)?.subtotal||0):'—'}</strong></div></article>`;}).join('')||'<p class="empty">購物車還沒有商品。選好商品後按「加入購物車」。</p>';
+ $('cart-lines').innerHTML=cart.map(l=>{const p=products.find(p=>p.id===l.productId);const name=escape(p?.name||'商品已下架');return `<article class="cart-line"><div class="thumb">${image(p)}</div><div><h3>${name}</h3><div class="unit num">${p?money(p.unitPrice):'—'} / 件</div></div><div class="cart-controls"><div class="quantity"><button type="button" data-change="${l.productId}" data-delta="-1" aria-label="減少${escape(p?.name||'商品')}數量" ${busy||l.quantity<=1?'disabled':''}>${icon('minus')}</button><span class="num" aria-label="數量">${l.quantity}</span><button type="button" data-change="${l.productId}" data-delta="1" aria-label="增加${escape(p?.name||'商品')}數量" ${busy||!p||l.quantity>=p.stock?'disabled':''}>${icon('plus')}</button></div><button type="button" class="remove" aria-label="移除${escape(p?.name||'商品')}" data-remove="${l.productId}" ${busy?'disabled':''}>移除</button><strong class="num">${quote?money(quote.lines.find(x=>x.productId===l.productId)?.subtotal||0):'—'}</strong></div>${p&&l.quantity>=p.stock?`<p class="cart-limit warning">目前只剩 ${p.stock} 件，已加到上限</p>`:''}</article>`;}).join('')||`<div class="cart-empty-state">${icon('shopping-bag')}<h3>購物車還是空的</h3><p>先看看店長這週在喝的，<br>或用搜尋找你要的東西。</p><button type="button" class="btn btn-primary" data-cart-browse>看店長推薦</button></div>`;
  guardImages($('cart-lines'));
+ if(focusKey){
+  const replacement=[...$('cart-lines').querySelectorAll('button')].find(button=>button.dataset[focusKey]===focusValue&&button.dataset.delta===focusDelta&&!button.disabled);
+  (replacement||$('close-cart')).focus({preventScroll:true});
+ }
+
+ $('cart-dialog').classList.toggle('cart-empty',!cart.length);
+ $('undo-cart').disabled=busy;
+ $('cart-undo').hidden=!removedLine;
+ $('undo-message').textContent=removedLine?'已移除商品':'';
+
  $('total').textContent=quote?money(quote.total):'—';$('checkout').disabled=!quote||busy;
 }
 async function requote() {
@@ -103,9 +118,17 @@ async function requote() {
 function changeCart(id, delta, remove=false) {
  if(busy)return;
  const p=products.find(p=>p.id===id), existing=cart.find(l=>l.productId===id);
- if(remove){cart=cart.filter(l=>l.productId!==id);}else if(p){const quantity=(existing?.quantity||0)+delta;if(quantity<1||quantity>p.stock)return;if(existing)existing.quantity=quantity;else cart.push({productId:id,quantity});}
- renderCurated();requote();$('feedback').textContent=remove?'已移除商品':`已更新購物車${p?`：${p.name}`:''}`;
+ if(remove){removedLine=existing?{...existing}:null;cart=cart.filter(l=>l.productId!==id);}else if(p){const quantity=(existing?.quantity||0)+delta;if(quantity<1||quantity>p.stock)return;if(existing)existing.quantity=quantity;else cart.push({productId:id,quantity});}
+ renderCurated();requote();$('cart-undo').hidden=!removedLine;$('feedback').textContent=remove?'已移除商品':`已更新購物車${p?`：${p.name}`:''}`;
 }
+$('undo-cart').onclick=()=>{
+ if(busy||!removedLine)return;
+ const product=products.find(p=>p.id===removedLine.productId);
+ const restoredQuantity=removedLine.quantity+(cart.find(l=>l.productId===removedLine.productId)?.quantity||0);
+ if(!product||product.stock<restoredQuantity){$('undo-message').textContent='目前庫存不足，無法復原原數量。';return;}
+ cart=cart.filter(l=>l.productId!==removedLine.productId).concat({...removedLine,quantity:restoredQuantity});
+ removedLine=null;$('cart-undo').hidden=true;renderCurated();requote();$('close-cart').focus();
+};
 const categoryHandler=e=>{const button=e.target.closest('[data-category]');if(button){e.preventDefault();category=button.dataset.category;renderProducts();$('catalog').scrollIntoView();}};
 $('categories').onclick=categoryHandler;$('header-categories').onclick=categoryHandler;
 $('search').oninput=renderProducts;
@@ -114,11 +137,7 @@ const addHandler=e=>{const button=e.target.closest('[data-add]');if(button)chang
 $('products').onclick=addHandler;$('picks-products').onclick=addHandler;$('staples-products').onclick=addHandler;
 $('cart').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.change)changeCart(Number(button.dataset.change),Number(button.dataset.delta));if(button.dataset.remove)changeCart(Number(button.dataset.remove),0,true);};
 const cartDialog=$('cart-dialog');
-let opener=null;
-$('open-cart').onclick=()=>{opener=document.activeElement;cartDialog.showModal();$('cart').focus();};
-$('close-cart').onclick=()=>cartDialog.close();
-cartDialog.addEventListener('click',e=>{if(e.target===cartDialog)cartDialog.close();});
-cartDialog.addEventListener('close',()=>{if(opener&&!$('success-dialog').open)opener.focus();});
+initCartDrawer({dialog:cartDialog, successDialog:$('success-dialog')});
 const states={NEW:['info','新訂單'],PREPARING:['warning','備貨中'],COMPLETED:['success','已完成']};
 function orderProgress(status) {
  const step={NEW:0,PREPARING:1,COMPLETED:2}[status];
@@ -136,7 +155,7 @@ $('checkout').onclick=async()=>{
   retryKey ||= crypto.randomUUID();
  }
  storage.set('mini-pending-order',JSON.stringify({key:retryKey,lines:quotedCart}));
- try {const order=await api('/api/orders',{lines:quotedCart},retryKey);storage.set('mini-last-order',order.id);storage.set('mini-pending-order','null');$('order-id').value=order.id;cart=[];await requote();renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();}
+ try {const order=await api('/api/orders',{lines:quotedCart},retryKey);storage.set('mini-last-order',order.id);storage.set('mini-pending-order','null');$('order-id').value=order.id;cart=[];removedLine=null;await requote();renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();}
  catch(error){$('quote-message').textContent=`${message(error)} 購物車已保留，可重試建立訂單。`;}
  finally{busy=false;renderCart();renderProducts();renderCurated();}
 };

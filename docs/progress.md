@@ -149,6 +149,10 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 新增 Spring Boot 商品詳情 GET /api/products/{id}、V7 規格分組與 OpenAPI；規格沿用可售商品 SKU 的價格、庫存與既有交易鎖，未設定規格的舊商品相容為單一規格。新增 MVC 契約及 PostgreSQL 規格／庫存／重送／搶購測試，未刪改既有斷言。派工者 2026-12-21 於本機執行 ./gradlew --offline test，BUILD SUCCESSFUL（含規格整合測試 4 項）。待驗證、Code Review 與人工驗收；規格資料未編造，未修改 backend/。詳見 [S021 紀錄及檔案清單](ai/MINI-S021.md)。
 
+## MINI-S025 購物車抽屜（2026-12-21）
+
+新增獨立抽屜 JS／CSS，首頁沿用既有購物車、報價及下單 API，加入固定標題／底部操作、手機全螢幕、空車、移除復原與動態觸發鈕焦點管理。4 項新增單元與既有 redesign 16 項、兩項規範檢查通過；瀏覽器因 listen EPERM 且沙箱外申請遭拒，未進入畫面驗證。跨頁尚未完整接入，待 MINI-S022 與全站範圍確認；免運／規格／加購／最近看過缺契約，停止相關部分並待本人決定。未提交、推送或發布，Portal 超出可寫範圍未同步。詳見 [交接紀錄](ai/MINI-S025.md)。
+
 ## MINI-S026 分類列表、篩選與搜尋 API（2026-12-21）
 
 `GET /api/products` 新增選填的關鍵字、分類、價格範圍、現貨與價格排序參數（不帶參數行為不變），新增 `GET /api/categories`，同步 OpenAPI 與測試。`server/gradlew -p server --offline test build` 成功：48 項通過、17 項需外部資料庫的測試略過；兩項規範檢查通過。店長推薦、新上架、茶種子分類、到店自取等因缺資料與產品決定未實作。待 Code Review 與人工驗收，未提交；Portal 未同步。詳見 [MINI-S026](ai/MINI-S026.md)。
