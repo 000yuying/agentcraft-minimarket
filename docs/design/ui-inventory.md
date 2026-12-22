@@ -2,6 +2,8 @@
 
 日期：2026-12-15。重新盤點基準：HEAD 與本機 develop 同為 `0472581bd4a920bef622ea457225503ef58d7d94`，已包含前端改版及 MINI-S060 基礎元件。未 fetch、未連外；不推定遠端狀態。本文取代舊版盤點，位置與結論均重新核對目前程式。僅原始碼檢視，未啟動網站或進行視覺、鍵盤、輔助技術驗收。
 
+MINI-S025 更新：購物車現採 `cart-drawer.js`／`cart-drawer.css`，手機為全螢幕面板，固定標題與底部操作、品項獨立捲動，新增單筆移除復原。以下其餘盤點保留原基準，並非目前驗收結果。
+
 ## 範圍與技術現況
 
 正式後端是 `server/` Spring Boot；網頁為靜態 HTML／CSS／JS，後台 HTML 由控制器產生。`package.json` 僅列 Playwright 開發依賴，無 UI 套件或 Lucide；共用 `tokens.css`、`ui.css`、`ui.js` 與展示頁已存在，但共用元件仍為自行撰寫，不能視為成熟套件已導入。業務頁尚未引用 ui.css／ui.js，存在兩套平行樣式與模態協調。未見 Android 專案與自帶字型檔；Android 指定 Jetpack Compose／Material 3，圖示庫待決定。保留的 Ktor 試作不列正式頁面。
