@@ -135,6 +135,36 @@ class AdminCatalogIntegrationTests {
         for (bad in listOf("0", "-1", "abc", "9223372036854775808")) assertEquals(400, send(get("/api/admin/products/$bad").with(manager)).status, bad)
     }
 
+    private fun photoPath(length: Int) = ("/products/" + "a".repeat(length - "/products/.webp".length) + ".webp").also { assertEquals(length, it.length) }
+
+    @Test fun `新增商品的照片路徑 64 字元可存 65 字元回 400`() {
+        val longest = photoPath(64)
+        val tooLong = photoPath(65)
+        fun createWith(name: String, photo: String) = send(post("/api/admin/products").with(manager).with(csrf()),
+            """{"name":"$prefix$name","category":"茶葉","unitPrice":1,"stock":1,"illustration":"$photo"}""")
+        val created = createWith("照片上限", longest)
+        assertEquals(201, created.status, created.contentAsString)
+        assertEquals(longest, json(created).path("product").path("illustration").asString())
+        val rejected = createWith("照片過長", tooLong)
+        assertEquals(400, rejected.status)
+        assertTrue(json(rejected).path("error").asString().contains("64"), rejected.contentAsString)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM products WHERE name=?", Int::class.java, "${prefix}照片過長"))
+    }
+
+    @Test fun `更新商品的照片路徑 64 字元可存 65 字元回 400 且不改資料`() {
+        val longest = photoPath(64)
+        val tooLong = photoPath(65)
+        val id = create("照片更新")
+        fun update(photo: String) = send(put("/api/admin/products/$id").with(manager).with(csrf()),
+            """{"name":"${prefix}照片更新","category":"茶葉","unitPrice":1,"illustration":"$photo"}""")
+        val updated = update(longest)
+        assertEquals(200, updated.status, updated.contentAsString)
+        val refused = update(tooLong)
+        assertEquals(400, refused.status)
+        assertTrue(json(refused).path("error").asString().contains("64"), refused.contentAsString)
+        assertEquals(longest, jdbc.queryForObject("SELECT illustration FROM products WHERE id=?", String::class.java, id))
+    }
+
     @Test fun `規格整組設定 排序 取消 與前台詳情一致`() {
         val parent = create("阿里山", "280", 12)
         val jar = create("阿里山 150g", "520", 3)

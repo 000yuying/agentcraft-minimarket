@@ -825,6 +825,7 @@
               "string",
               "null"
             ],
+            "maxLength": 64,
             "pattern": "^/products/[a-z0-9-]+\\.webp$",
             "description": "站內既有商品照片路徑；尚未提供上傳。"
           }
@@ -859,6 +860,7 @@
               "string",
               "null"
             ],
+            "maxLength": 64,
             "pattern": "^/products/[a-z0-9-]+\\.webp$"
           }
         }

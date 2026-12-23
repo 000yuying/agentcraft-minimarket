@@ -31,6 +31,7 @@ data class AdminProduct(val product: CatalogProduct, val variants: List<AdminVar
 class AdminCatalogService(private val jdbc: JdbcTemplate) {
     companion object {
         const val MAX_VARIANTS = 50
+        const val MAX_PHOTO_LENGTH = 64 // 與 V4 products.illustration VARCHAR(64) 一致
         private val PHOTO = Regex("/products/[a-z0-9-]+\\.webp")
         private val PRICE_LIMIT = BigDecimal("100000000000000000") // NUMERIC(19,2) 整數部分最多 17 位
     }
@@ -87,6 +88,7 @@ class AdminCatalogService(private val jdbc: JdbcTemplate) {
     // 照片上傳尚未決定；目前只接受站內既有的商品照片路徑，與後台列表顯示規則一致。
     private fun photo(value: String?): String? {
         require(value == null || PHOTO.matches(value)) { "商品照片須為站內路徑 /products/<英數連字號>.webp" }
+        require(value == null || value.length <= MAX_PHOTO_LENGTH) { "商品照片路徑最多 $MAX_PHOTO_LENGTH 個字元" }
         return value
     }
     private fun lock(id: Long) {

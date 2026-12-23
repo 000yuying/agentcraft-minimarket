@@ -156,3 +156,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S033 後台商品上架與規格 API（2026-12-22）
 
 新增店長專用 /api/admin/products：商品列表與詳情、新增、整筆更新基本資料、設定庫存、整組設定規格（排序、取消、單一歸屬、不巢狀）；沿用 S021 的 SKU 與 product_variants，未新增 Migration，未改既有商品列表與網頁後台。另設 /api/admin 專用安全鏈：未登入 401、非店長或缺 CSRF 403，不修改 StoreSecurity 以避開未合併 PR 衝突。OpenAPI 與 PostgreSQL 整合測試同步新增。上架狀態、原價、照片上傳等設計稿欄位待本人決定。待 Code Review 與人工驗收，未提交。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 獨立審查修正（2026-12-23）
+
+商品照片路徑加上 64 字元上限（與資料庫欄位一致），新增與更新超過時回 400，不再變成 500；OpenAPI 同步。Gradle 68 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
