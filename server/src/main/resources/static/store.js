@@ -4,20 +4,39 @@ import {icon} from './icons/icon.js';
 const $ = id => document.getElementById(id);
 const money = value => `$${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const storage = {get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單識別碼。';}}};
+const storage = {ok:true, get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{storage.ok=false;$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單識別碼。';}}};
 import {initCartDrawer} from './cart-drawer.js';
 const LOW_STOCK = 5;
 let loadRevision=0, loadState='loading', connection;
 const OFFLINE_CART='目前沒有網路，商品都還在；連線後會重新計算。';
-let products = [], category = '全部', cart = [], quote = null, quotedCart = null, revision = 0, busy = false, retryKey = null, removedLine = null;
-try { const saved = JSON.parse(storage.get('mini-cart') || '[]'); if(Array.isArray(saved)) cart = saved.filter(l => Number.isSafeInteger(l.productId) && l.productId>0 && Number.isSafeInteger(l.quantity) && l.quantity>0).filter((l,i,a)=>a.findIndex(x=>x.productId===l.productId)===i); } catch {}
+let products = [], category = '全部', cart = [], quote = null, quotedCart = null, revision = 0, busy = false, removedLine = null;
+// 已送出但還不知道結果的訂單 {key,lines,sentAt}；確認前不報價、不改購物車，也不產生新識別。
+let pending = null;
+const validLine = l => Number.isSafeInteger(l?.productId) && l.productId>0 && Number.isSafeInteger(l.quantity) && l.quantity>0;
+function storedCart() {
+ try {const saved=JSON.parse(storage.get('mini-cart')||'[]');if(Array.isArray(saved))return saved.filter(validLine).filter((l,i,a)=>a.findIndex(x=>x.productId===l.productId)===i);} catch {}
+ return [];
+}
+function storedPending() {
+ try {
+  const saved=JSON.parse(storage.get('mini-pending-order')||'null');
+  if(!saved||!/^[a-f0-9-]{36}$/i.test(saved.key)||!Array.isArray(saved.lines)||!saved.lines.length||!saved.lines.every(validLine))return null;
+  // 舊版在明確失敗後也會留下紀錄（沒有 sentAt）；和購物車不同就不當成待確認，避免送出顧客已放棄的內容。
+  return saved.sentAt||JSON.stringify(saved.lines)===JSON.stringify(storedCart())?saved:null;
+ } catch {return null;}
+}
+// 其他分頁可能已改變結果，因此以瀏覽器保存的內容為準；無法保存時才用本頁記憶。
+const currentPending = () => storage.ok ? storedPending() : pending;
+const copyLines = lines => lines.map(l=>({...l}));
+function readSaved() {pending=currentPending();cart=pending?copyLines(pending.lines):storedCart();}
+readSaved();
 
 async function api(path, body, key) {
  if(!navigator.onLine) throw new Error('目前沒有網路，請連線後重試。');
  const response = await fetch(path, {method:body?'POST':'GET',headers:body?{'Content-Type':'application/json',...(key?{'Idempotency-Key':key}:{})}:{},body:body?JSON.stringify(body):undefined, signal:AbortSignal.timeout(15000)});
  // 閘道錯誤可能回 HTML，不把瀏覽器的英文解析錯誤顯示給顧客。
  const data = await response.json().catch(()=>null);
- if(!response.ok) throw new Error(data?.error || (response.status===404?'找不到訂單，請確認識別碼。':'無法完成操作，請稍後重試。'));
+ if(!response.ok) throw Object.assign(new Error(data?.error || (response.status===404?'找不到訂單，請確認識別碼。':'無法完成操作，請稍後重試。')),{status:response.status});
  if(data===null) throw new Error('商店暫時無法回應，請稍後重試。');
  return data;
 }
@@ -101,7 +120,7 @@ async function refreshStore() {
  const loaded=await loadProducts();
  if(cart.length)await requote();
  renderProducts();renderCurated();renderCart();
- return loaded&&(!cart.length||!!quote);
+ return loaded&&(!cart.length||!!quote||!!pending);
 }
 function showSkeletons() {
  $('products').innerHTML=skeletonCards();$('categories').innerHTML=skeletonCards(6,'pill');
@@ -127,7 +146,7 @@ function renderCart() {
  const count=cart.reduce((n,l)=>n+l.quantity,0);
  document.querySelectorAll('[data-count]').forEach(el=>el.textContent=count);
  document.querySelectorAll('[data-cart-total]').forEach(el=>el.textContent=money(quote?quote.total:estimate()));
- $('cart-lines').innerHTML=cart.map(l=>{const p=products.find(p=>p.id===l.productId);const name=escape(p?.name||(loadState==='ready'?'商品已下架':'商品資料尚未載入'));return `<article class="cart-line"><div class="thumb">${image(p)}</div><div><h3>${name}</h3><div class="unit num">${p?money(p.unitPrice):'—'} / 件</div></div><div class="cart-controls"><div class="quantity"><button type="button" data-change="${l.productId}" data-delta="-1" aria-label="減少${escape(p?.name||'商品')}數量" ${busy||!navigator.onLine||l.quantity<=1?'disabled':''}>${icon('minus')}</button><span class="num" aria-label="數量">${l.quantity}</span><button type="button" data-change="${l.productId}" data-delta="1" aria-label="增加${escape(p?.name||'商品')}數量" ${busy||!navigator.onLine||!p||l.quantity>=p.stock?'disabled':''}>${icon('plus')}</button></div><button type="button" class="remove" aria-label="移除${escape(p?.name||'商品')}" data-remove="${l.productId}" ${busy||!navigator.onLine?'disabled':''}>移除</button><strong class="num">${quote?money(quote.lines.find(x=>x.productId===l.productId)?.subtotal||0):'—'}</strong></div>${p&&l.quantity>=p.stock?`<p class="cart-limit warning">目前只剩 ${p.stock} 件，已加到上限</p>`:''}</article>`;}).join('')||`<div class="cart-empty-state">${icon('shopping-bag')}<h3>購物車還是空的</h3><p>先看看店長這週在喝的，<br>或用搜尋找你要的東西。</p><button type="button" class="btn btn-primary" data-cart-browse>看店長推薦</button></div>`;
+ $('cart-lines').innerHTML=cart.map(l=>{const p=products.find(p=>p.id===l.productId);const name=escape(p?.name||(loadState==='ready'?'商品已下架':'商品資料尚未載入'));return `<article class="cart-line"><div class="thumb">${image(p)}</div><div><h3>${name}</h3><div class="unit num">${p?money(p.unitPrice):'—'} / 件</div></div><div class="cart-controls"><div class="quantity"><button type="button" data-change="${l.productId}" data-delta="-1" aria-label="減少${escape(p?.name||'商品')}數量" ${busy||pending||!navigator.onLine||l.quantity<=1?'disabled':''}>${icon('minus')}</button><span class="num" aria-label="數量">${l.quantity}</span><button type="button" data-change="${l.productId}" data-delta="1" aria-label="增加${escape(p?.name||'商品')}數量" ${busy||pending||!navigator.onLine||!p||l.quantity>=p.stock?'disabled':''}>${icon('plus')}</button></div><button type="button" class="remove" aria-label="移除${escape(p?.name||'商品')}" data-remove="${l.productId}" ${busy||pending||!navigator.onLine?'disabled':''}>移除</button><strong class="num">${quote?money(quote.lines.find(x=>x.productId===l.productId)?.subtotal||0):'—'}</strong></div>${p&&!pending&&l.quantity>=p.stock?`<p class="cart-limit warning">目前只剩 ${p.stock} 件，已加到上限</p>`:''}</article>`;}).join('')||`<div class="cart-empty-state">${icon('shopping-bag')}<h3>購物車還是空的</h3><p>先看看店長這週在喝的，<br>或用搜尋找你要的東西。</p><button type="button" class="btn btn-primary" data-cart-browse>看店長推薦</button></div>`;
  guardImages($('cart-lines'));
  if(focusKey){
   const replacement=[...$('cart-lines').querySelectorAll('button')].find(button=>button.dataset[focusKey]===focusValue&&button.dataset.delta===focusDelta&&!button.disabled);
@@ -135,30 +154,40 @@ function renderCart() {
  }
 
  $('cart-dialog').classList.toggle('cart-empty',!cart.length);
- $('undo-cart').disabled=busy||!navigator.onLine;
+ $('undo-cart').disabled=busy||!!pending||!navigator.onLine;
  $('cart-undo').hidden=!removedLine;
  $('undo-message').textContent=removedLine?'已移除商品':'';
 
- $('total').textContent=quote?money(quote.total):'—';$('checkout').disabled=!quote||busy||!navigator.onLine;
+ $('total').textContent=quote?money(quote.total):'—';$('checkout').textContent=pending?'確認這筆訂單':'建立訂單';$('checkout').disabled=!(quote||pending)||busy||!navigator.onLine;
 }
-async function requote() {
- const current=++revision;quote=null;quotedCart=null;retryKey=null;renderCart();
+function pendingMessage(reason='') {
+ const unknown='還沒收到上一筆訂單的結果';
+ $('quote-message').innerHTML=navigator.onLine
+  ? `${reason?`<span class="danger">${escape(reason)}</span> `:''}${unknown}，購物車先幫你保留。按「確認這筆訂單」，已成立會顯示原訂單；還沒成立才會以目前價格建立，不會重複下單。`
+  : `目前沒有網路，${unknown}；連線後請按「確認這筆訂單」，不會重複下單。`;
+}
+// note 說明為什麼要重新報價，和報價結果一起顯示。
+async function requote(note='') {
+ const current=++revision;quote=null;quotedCart=null;renderCart();
+ if(pending){pendingMessage();if(loadState==='ready')connection?.resolve();return;}
+ const prefix=note?`<span class="danger">${escape(note)}</span> `:'';
  storage.set('mini-cart',JSON.stringify(cart));
  if(!cart.length){$('quote-message').textContent='';if(loadState==='ready')connection?.resolve();return;}
- if(!navigator.onLine){$('quote-message').textContent=OFFLINE_CART;return;}
- $('quote-message').textContent='計算中…';
+ if(!navigator.onLine){$('quote-message').innerHTML=prefix+OFFLINE_CART;return;}
+ $('quote-message').innerHTML=`${prefix}計算中…`;
  const snapshot=JSON.parse(JSON.stringify(cart));
- try {const result=await api('/api/cart/quote',{lines:snapshot});if(current!==revision)return;quote=result;quotedCart=snapshot;$('quote-message').textContent='價格已依伺服器更新';renderCart();if(loadState==='ready')connection?.resolve();}
- catch(error){if(current!==revision)return;$('quote-message').innerHTML=`<span class="danger">${escape(message(error))} 請調整商品數量或重試。</span> <button id="retry-quote" type="button" class="btn">重新報價</button>`;$('retry-quote').onclick=requote;}
+ try {const result=await api('/api/cart/quote',{lines:snapshot});if(current!==revision)return;quote=result;quotedCart=snapshot;$('quote-message').innerHTML=`${prefix}價格已依伺服器更新`;renderCart();if(loadState==='ready')connection?.resolve();}
+ catch(error){if(current!==revision)return;$('quote-message').innerHTML=`${prefix}<span class="danger">${escape(message(error))} 請調整商品數量或重試。</span> <button id="retry-quote" type="button" class="btn">重新報價</button>`;$('retry-quote').onclick=()=>requote();}
 }
 function changeCart(id, delta, remove=false) {
  if(busy||!navigator.onLine)return;
+ if(pending){$('feedback').textContent='請先確認上一筆訂單的結果';if(!cartDialog.open)$('open-cart').click();return;}
  const p=products.find(p=>p.id===id), existing=cart.find(l=>l.productId===id);
  if(remove){removedLine=existing?{...existing}:null;cart=cart.filter(l=>l.productId!==id);}else if(p){const quantity=(existing?.quantity||0)+delta;if(quantity<1||quantity>p.stock)return;if(existing)existing.quantity=quantity;else cart.push({productId:id,quantity});}
  renderCurated();requote();$('cart-undo').hidden=!removedLine;$('feedback').textContent=remove?'已移除商品':`已更新購物車${p?`：${p.name}`:''}`;
 }
 $('undo-cart').onclick=()=>{
- if(busy||!navigator.onLine||!removedLine)return;
+ if(busy||pending||!navigator.onLine||!removedLine)return;
  const product=products.find(p=>p.id===removedLine.productId);
  const restoredQuantity=removedLine.quantity+(cart.find(l=>l.productId===removedLine.productId)?.quantity||0);
  if(!product||product.stock<restoredQuantity){$('undo-message').textContent='目前庫存不足，無法復原原數量。';return;}
@@ -184,22 +213,47 @@ function renderOrder(target,order,copy=false){const state=states[order.status]||
  guardImages(target);
  if(copy)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.id);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取識別碼，請手動複製。';}};
 }
+// 改用瀏覽器保存的最新內容；其他分頁下單、確認或改購物車後都走這裡。
+function syncSaved(note='') {readSaved();removedLine=null;renderCurated();return requote(note);}
+// 伺服器明確拒絕才算沒有成立。確認舊訂單時，限流等回應不能說明第一次的結果，仍視為未知。
+const rejected = (status,resend) => resend ? [400,409].includes(status) : status>=400&&status<500&&status!==408;
 $('checkout').onclick=async()=>{
- if(!quote||!quotedCart||busy||!navigator.onLine)return;
- busy=true;renderCart();renderProducts();renderCurated();$('quote-message').textContent='正在建立訂單…';if(!retryKey) {
-  try {const pending=JSON.parse(storage.get('mini-pending-order')||'null');if(pending&&JSON.stringify(pending.lines)===JSON.stringify(quotedCart)&&/^[a-f0-9-]{36}$/i.test(pending.key))retryKey=pending.key;}catch{}
-  retryKey ||= crypto.randomUUID();
- }
- storage.set('mini-pending-order',JSON.stringify({key:retryKey,lines:quotedCart}));
- try {const order=await api('/api/orders',{lines:quotedCart},retryKey);storage.set('mini-last-order',order.id);storage.set('mini-pending-order','null');$('order-id').value=order.id;cart=[];removedLine=null;await requote();renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();}
- catch(error){$('quote-message').textContent=`${message(error)} 購物車已保留，可重試建立訂單。`;}
- finally{busy=false;renderCart();renderProducts();renderCurated();}
+ if(busy||!navigator.onLine)return;
+ const resend=!!pending;
+ // 另一個分頁剛送出、確認或改過購物車：先顯示最新狀態，由顧客再按一次。
+ if(storage.ok&&(currentPending()?.key!==pending?.key||(!resend&&storage.get('mini-cart')!==JSON.stringify(cart)))){await syncSaved();return;}
+ if(!resend&&(!quote||!quotedCart))return;
+ const sent=pending||{key:crypto.randomUUID(),lines:quotedCart,sentAt:Date.now()};
+ pending=sent;storage.set('mini-pending-order',JSON.stringify(sent));
+ busy=true;renderCart();renderProducts();renderCurated();$('quote-message').textContent=resend?'正在確認訂單…':'正在建立訂單…';
+ let order=null,failure=null;
+ try {order=await api('/api/orders',{lines:sent.lines},sent.key);} catch(error) {failure=error;}
+ busy=false;
+ const mine=currentPending()?.key===sent.key;
+ const settle=()=>{pending=null;storage.set('mini-pending-order','null');};
+ if(order){
+  // 先清購物車再清識別，其他分頁不會看到「沒有待確認、購物車卻還在」的狀態。
+  if(mine){storage.set('mini-cart','[]');cart=[];removedLine=null;settle();}
+  storage.set('mini-last-order',order.id);$('order-id').value=order.id;
+  if(mine)await requote();else await syncSaved();
+  renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();
+ } else if(!mine) await syncSaved();
+ else if(rejected(failure.status,resend)){
+  settle();
+  if(resend){await loadProducts();await requote(`上一筆訂單沒有成立：${message(failure)}`);}
+  else {renderCart();$('quote-message').textContent=`${message(failure)} 購物車已保留，可重試建立訂單。`;}
+ } else {quote=null;quotedCart=null;revision++;renderCart();pendingMessage(message(failure));}
+ renderProducts();renderCurated();
 };
+window.addEventListener('storage',event=>{
+ // 送出中不打斷；拿到結果後會重新讀取。
+ if(!busy&&storage.ok&&(event.key===null||event.key==='mini-pending-order'||event.key==='mini-cart'))syncSaved();
+});
 $('close-success').onclick=()=>$('success-dialog').close();
 $('success-dialog').addEventListener('close',()=>$('search').focus());
 $('order-id').value=storage.get('mini-last-order')||'';
 $('lookup-form').onsubmit=async e=>{e.preventDefault();const id=$('order-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){$('lookup-message').textContent='識別碼格式不正確，請貼上完整的訂單識別碼。';return;}$('lookup-message').textContent='查詢中…';$('lookup-result').innerHTML='';try{const order=await api(`/api/orders/${id}`);renderOrder($('lookup-result'),order);$('lookup-message').textContent='已找到訂單';}catch(error){$('lookup-message').textContent=message(error);}};
-renderCart();
+if(pending)requote();else renderCart();
 loadProducts().then(()=>{if(cart.length)requote();});
 
 function focusLookup() {
@@ -208,5 +262,5 @@ function focusLookup() {
 window.addEventListener('hashchange',focusLookup);
 focusLookup();
 
-window.addEventListener('offline',()=>{quote=null;quotedCart=null;revision++;renderProducts();renderCurated();renderCart();if(cart.length&&!busy)$('quote-message').textContent=OFFLINE_CART;});
+window.addEventListener('offline',()=>{quote=null;quotedCart=null;revision++;renderProducts();renderCurated();renderCart();if(busy)return;if(pending)pendingMessage();else if(cart.length)$('quote-message').textContent=OFFLINE_CART;});
 connection=watchConnection(refreshStore,{onRetry:focusList});

@@ -218,6 +218,123 @@ scenario('窄手機的離線加入按鈕左右留白、單行不溢出',async({t
  }
 });
 
+// 有狀態的下單替身：同一識別只建一筆，售完後仍可用原識別取回，與後端行為一致。
+// lose：伺服器已建單但回應遺失；drop：請求沒送到伺服器；fail：回 503；hold：先建單，等 release 才回應。
+async function openShop(width,theme){
+ const context=await browser.newContext({viewport:{width,height:900}});
+ const shop={stock:1,mode:'ok',orders:new Map(),keys:[],release:null};
+ const line=l=>({...l,name:'最後一包茶',unitPrice:100,subtotal:100*l.quantity});
+ await context.route('**/api/demo',route=>route.fulfill({json:{}}));
+ await context.route('**/api/products',route=>route.fulfill({json:[{...catalog[0],name:'最後一包茶',stock:shop.stock},...catalog.slice(1)]}));
+ await context.route('**/api/cart/quote',route=>{
+  const lines=route.request().postDataJSON().lines.map(line);
+  if(lines.some(l=>l.productId===1&&l.quantity>shop.stock))return route.fulfill({status:400,json:{error:'商品庫存不足'}});
+  return route.fulfill({json:{lines,total:lines.reduce((n,l)=>n+l.subtotal,0)}});
+ });
+ await context.route('**/api/orders',async route=>{
+  const key=route.request().headers()['idempotency-key'],lines=route.request().postDataJSON().lines,mode=shop.mode;
+  shop.keys.push(key);
+  if(mode==='drop')return route.abort('connectionreset');
+  if(mode==='fail')return route.fulfill({status:503,json:{error:'服務暫時無法使用'}});
+  let order=shop.orders.get(key);
+  if(!order){
+   if(lines.some(l=>l.productId===1&&l.quantity>shop.stock))return route.fulfill({status:409,json:{error:'商品庫存不足，請重新報價'}});
+   for(const l of lines)if(l.productId===1)shop.stock-=l.quantity;
+   order={id:crypto.randomUUID(),status:'NEW',createdAt:'2026-12-23T00:00:00Z',lines:lines.map(line),total:100};
+   shop.orders.set(key,order);
+  }
+  if(mode==='lose')return route.abort('connectionreset');
+  if(mode==='hold')await new Promise(resolve=>{shop.release=resolve;});
+  return route.fulfill({status:201,json:order});
+ });
+ await context.addInitScript(value=>localStorage.setItem('mini-theme',value),theme);
+ const tab=async()=>{const page=await context.newPage();page.setDefaultTimeout(4000);await page.goto(base);await page.locator('#products [data-product]').first().waitFor();return page;};
+ return {context,shop,tab};
+}
+const checkoutReady=page=>page.waitForFunction(()=>!document.querySelector('#checkout').disabled);
+const buy=async page=>{await addToCart(page);await page.locator('#open-cart').click();await checkoutReady(page);await page.locator('#checkout').click();};
+const confirmReady=page=>page.waitForFunction(()=>{const b=document.querySelector('#checkout');return b.textContent==='確認這筆訂單'&&!b.disabled;});
+const stored=(page,key)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),key);
+const showsOrder=async(page,shop)=>{
+ await page.locator('#success-dialog[open]').waitFor();
+ assert.equal(shop.orders.size,1,'只能有一筆訂單');
+ assert.equal(await page.locator('#success-code').inputValue(),[...shop.orders.values()][0].id);
+};
+
+scenario('下單成功但回應遺失，離線恢復後以同一識別取回原訂單',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);const page=await tab();
+ shop.mode='lose';await buy(page);await confirmReady(page);
+ await context.setOffline(true);await page.waitForFunction(()=>document.querySelector('#checkout').disabled);
+ assert.match(await page.locator('#quote-message').innerText(),/沒有網路.*還沒收到.*結果/s);
+ shop.mode='ok';await context.setOffline(false);await bannerIncludes(page,'已重新連線');await confirmReady(page);
+ assert.equal(shop.stock,0);assert.equal(shop.keys.length,1,'恢復連線不可自動重送');
+ assert.match(await page.locator('#quote-message').innerText(),/不會重複下單/);
+ assert.equal(await page.locator('.cart-line').count(),1,'保留原購物車');
+ assert.equal(await page.locator('.cart-limit').count(),0,'不把自己買完說成庫存上限');
+ for(const selector of ['[data-remove="1"]','[data-change="1"][data-delta="1"]'])assert.equal(await page.locator(selector).isDisabled(),true,selector);
+ const box=await page.locator('#checkout').boundingBox();assert.ok(box.height>=44&&box.y+box.height<=900);
+ await page.locator('#checkout').focus();await page.keyboard.press('Enter');await showsOrder(page,shop);
+ assert.equal(new Set(shop.keys).size,1);
+ assert.equal(await stored(page,'mini-pending-order'),null);assert.deepEqual(await stored(page,'mini-cart'),[]);
+ await context.close();
+});
+scenario('重新整理後仍可確認原訂單，加入商品會先帶到購物車',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);const page=await tab();
+ shop.mode='lose';await buy(page);await confirmReady(page);
+ shop.mode='ok';await page.reload();await page.locator('#products [data-product]').first().waitFor();await confirmReady(page);
+ await page.locator('#products [data-add="2"]').click();await page.locator('#cart-dialog[open]').waitFor();
+ assert.equal(await page.locator('.cart-line').count(),1,'結果未確認前不改購物車');
+ await page.locator('#checkout').click();await showsOrder(page,shop);assert.equal(new Set(shop.keys).size,1);
+ await context.close();
+});
+scenario('多分頁共用未確認訂單，一邊確認後另一邊不能重複下單',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);shop.stock=5;
+ const first=await tab();const second=await tab();
+ shop.mode='lose';await buy(first);await confirmReady(first);await confirmReady(second);
+ shop.mode='ok';await second.locator('#open-cart').click();await second.locator('#checkout').click();await showsOrder(second,shop);
+ await first.waitForFunction(()=>!document.querySelector('.cart-line'));
+ assert.equal(await first.locator('#checkout').isDisabled(),true);
+ assert.equal(await first.locator('#checkout').textContent(),'建立訂單');
+ assert.equal(shop.orders.size,1);assert.equal(new Set(shop.keys).size,1);
+ await context.close();
+});
+scenario('較晚收到的回應不清掉另一分頁的新購物車',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);shop.stock=5;
+ const first=await tab();const second=await tab();
+ shop.mode='hold';await buy(first);await confirmReady(second);const release=await (async()=>{while(!shop.release)await new Promise(r=>setTimeout(r,20));return shop.release;})();
+ shop.mode='ok';await second.locator('#open-cart').click();await second.locator('#checkout').click();await showsOrder(second,shop);
+ await second.locator('#close-success').click();await second.locator('#products [data-add="2"]').click();await checkoutReady(second);
+ release();await showsOrder(first,shop);
+ assert.deepEqual(await stored(second,'mini-cart'),[{productId:2,quantity:1}]);
+ await first.waitForFunction(()=>document.querySelector('[data-count]').textContent==='1');
+ await context.close();
+});
+scenario('確認時仍沒有結果就保留識別，明確失敗才回到一般流程',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);const page=await tab();
+ shop.mode='drop';await buy(page);await confirmReady(page);
+ shop.mode='fail';await page.locator('#checkout').click();
+ await page.waitForFunction(()=>document.querySelector('#quote-message').textContent.includes('服務暫時無法使用'));await confirmReady(page);
+ assert.equal(new Set(shop.keys).size,1);
+ shop.mode='ok';shop.stock=0;await page.locator('#checkout').click();
+ await page.waitForFunction(()=>document.querySelector('#quote-message').textContent.includes('上一筆訂單沒有成立'));
+ await page.locator('#retry-quote').waitFor();
+ assert.equal(await stored(page,'mini-pending-order'),null);assert.equal(shop.orders.size,0);
+ assert.equal(await page.locator('#checkout').textContent(),'建立訂單');assert.equal(await page.locator('#checkout').isDisabled(),true);
+ assert.equal(await page.locator('.cart-line').count(),1,'購物車保留');
+ shop.stock=1;await page.locator('#retry-quote').click();await checkoutReady(page);await page.locator('#checkout').click();await showsOrder(page,shop);
+ assert.equal(new Set(shop.keys).size,2,'明確失敗後改用新識別');
+ await context.close();
+});
+scenario('第一次下單就被明確拒絕，可直接調整購物車',async({width,theme})=>{
+ const {context,shop,tab}=await openShop(width,theme);const page=await tab();
+ await addToCart(page);await page.locator('#open-cart').click();await checkoutReady(page);
+ shop.stock=0;await page.locator('#checkout').click();
+ await page.waitForFunction(()=>document.querySelector('#quote-message').textContent.includes('購物車已保留'));
+ assert.equal(await stored(page,'mini-pending-order'),null);
+ assert.equal(await page.locator('#checkout').textContent(),'建立訂單');assert.equal(await page.locator('[data-remove="1"]').isEnabled(),true);
+ await context.close();
+});
+
 const failures=[];
 try{
  browser=await chromium.launch({headless:true});
