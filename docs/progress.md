@@ -160,3 +160,8 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S045 審查修正（2026-12-23）
 
 「同識別不同內容」的併發測試改為逐一核對：勝出內容全部 201、另一內容全部 409。改壞實作可被測出（已還原）；`test bootJar` 68 項通過、0 略過。主程式未改。詳見 [任務紀錄](ai/MINI-S045.md)。
+
+## MINI-S041 結帳時庫存不足擋下（後端，2026-12-22）
+
+先以 PostgreSQL 多執行緒測試核對既有下單：依商品識別排序鎖列、條件扣庫存與整單回滾已能防止超賣與死結（20 執行緒搶 5 件恰成立 5 筆）；落差是 409 未列出不足品項。補上 `code: INSUFFICIENT_STOCK` 與 `shortages`（商品、要求數量、目前庫存），保留 `error` 欄位相容；OpenAPI 只追加 schema。未新增 migration。`npm run test:orders` 65 項 0 失敗、`gradlew test build` 通過、規範檢查一致。整單拒絕或部分成立、是否預扣保留庫存、報價 API 400／409 不一致列為待決定。待 Code Review 與人工驗收，未提交；Portal 全域進度未同步。詳見 [MINI-S041 紀錄](ai/MINI-S041.md)。
+
