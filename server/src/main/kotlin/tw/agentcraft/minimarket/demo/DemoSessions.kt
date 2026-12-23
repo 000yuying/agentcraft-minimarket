@@ -15,7 +15,7 @@ class DemoSessions(private val settings: DemoSettings, private val jdbc: JdbcTem
     private fun generation() = jdbc.queryForObject("SELECT generation FROM demo_generation WHERE id=1", Long::class.java)
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, chain: FilterChain) {
         if (!settings.enabled || (request.getSession(false) == null && request.servletPath != "/login")) { chain.doFilter(request, response); return }
-        transaction.executeWithoutResult {
+        transaction.executeWithoutResult { current ->
             jdbc.queryForList("SELECT pg_advisory_xact_lock_shared(?)", DemoSettings.LOCK)
             val session = request.getSession(false)
             // 尚未標記世代的匿名 Session（例如登入頁的 CSRF）放行；已標記且過期的才失效
@@ -28,6 +28,8 @@ class DemoSessions(private val settings: DemoSettings, private val jdbc: JdbcTem
             }
             chain.doFilter(request, response)
             request.getSession(false)?.setAttribute("demo-generation", generation())
+            // 服務拒絕操作時交易已標記復原；這裡主動復原，才會保留原本的 4xx，不會在提交時變成 500。
+            if (current.isRollbackOnly && response.status >= 400) current.setRollbackOnly()
         }
     }
 }

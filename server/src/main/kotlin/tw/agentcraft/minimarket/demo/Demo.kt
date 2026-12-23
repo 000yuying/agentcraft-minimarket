@@ -49,7 +49,10 @@ class DemoReset(private val jdbc: JdbcTemplate, private val accounts: Accounts, 
         settings.checkReset(jdbc.queryForObject("SELECT current_database()", String::class.java)!!)
         jdbc.queryForList("SELECT pg_advisory_xact_lock(?)", DemoSettings.LOCK)
         jdbc.execute("DELETE FROM guest_order_lines")
+        jdbc.execute("DELETE FROM order_status_events")
         jdbc.execute("DELETE FROM guest_orders")
+        // 訂單全部清空後流水號才可歸零，否則每次重置後範例訂單的編號都會往後跳。
+        jdbc.execute("DELETE FROM order_number_counters")
         jdbc.execute("DELETE FROM products")
         jdbc.execute("DELETE FROM store_accounts")
         jdbc.update("UPDATE demo_generation SET generation=generation+1 WHERE id=1")

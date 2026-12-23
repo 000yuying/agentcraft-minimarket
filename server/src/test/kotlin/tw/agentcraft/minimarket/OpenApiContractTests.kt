@@ -27,7 +27,10 @@ class OpenApiContractTests {
     @Autowired private lateinit var mvc: org.springframework.test.web.servlet.MockMvc
 
     @MockitoBean private lateinit var orders: OrderService
+    @MockitoBean private lateinit var lookups: tw.agentcraft.minimarket.orders.OrderLookupService
     @MockitoBean private lateinit var jdbc: JdbcTemplate
+    @MockitoBean private lateinit var adminOrders: tw.agentcraft.minimarket.admin.orders.AdminOrderService
+    @MockitoBean private lateinit var adminCatalog: tw.agentcraft.minimarket.catalog.AdminCatalogService
 
     private val operations = setOf("get", "put", "post", "delete", "patch", "head", "options", "trace")
 
@@ -40,7 +43,9 @@ class OpenApiContractTests {
 
     @Test
     fun `OpenAPI 與 MVC JSON API 路由雙向一致`() {
-        val spec = JsonMapper.builder().build().readTree(Path.of("../postman/specs/minimarket.json").toFile())
+        // 合併時 Git 可能留下兩份同名定義且不報衝突；一般解析只取最後一份，因此明確拒絕重複鍵。
+        val strict = JsonMapper.builder(tools.jackson.core.json.JsonFactory.builder().enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()).build()
+        val spec = strict.readTree(Path.of("../postman/specs/minimarket.json").toFile())
         assertTrue(spec.path("openapi").asString().startsWith("3.1."), "規格必須使用 OpenAPI 3.1")
         val paths = spec.path("paths")
         assertTrue(paths.isObject, "paths 必須為物件")
@@ -87,7 +92,7 @@ class OpenApiContractTests {
         val key = java.util.UUID.randomUUID()
         val time = java.time.Instant.parse("2026-12-07T01:02:03Z")
         val request = tw.agentcraft.minimarket.orders.CartRequest(listOf(tw.agentcraft.minimarket.cart.domain.CartLine(60001, 1)))
-        val order = tw.agentcraft.minimarket.orders.GuestOrder(id, listOf(tw.agentcraft.minimarket.cart.domain.QuotedLine(60001, "烏龍茶包", java.math.BigDecimal("120"), 1, java.math.BigDecimal("120"))), java.math.BigDecimal("120"), "NEW", time)
+        val order = tw.agentcraft.minimarket.orders.GuestOrder(id, listOf(tw.agentcraft.minimarket.cart.domain.QuotedLine(60001, "烏龍茶包", java.math.BigDecimal("120"), 1, java.math.BigDecimal("120"))), java.math.BigDecimal("120"), "NEW", time, "MM-20261207-001")
         org.mockito.Mockito.`when`(orders.create(key, request)).thenReturn(order)
         org.mockito.Mockito.`when`(orders.get(id)).thenReturn(order)
         val created = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/orders")
@@ -100,6 +105,7 @@ class OpenApiContractTests {
         for (body in listOf(created.contentAsString, found.contentAsString)) {
             val json = mapper.readTree(body)
             kotlin.test.assertEquals("NEW", json.path("status").asString())
+            kotlin.test.assertEquals("MM-20261207-001", json.path("orderNumber").asString())
             kotlin.test.assertEquals(time, java.time.Instant.parse(json.path("createdAt").asString()))
         }
     }
@@ -124,4 +130,41 @@ class OpenApiContractTests {
         }
     }
 
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品搜尋參數綁定與分類摘要`() {
+        val mapper = JsonMapper.builder().build()
+        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "合成測試商品", java.math.BigDecimal("120"), 1, "茶葉")
+        val filter = tw.agentcraft.minimarket.catalog.domain.CatalogFilter("烏龍", listOf("茶葉", "咖啡"),
+            java.math.BigDecimal("100"), java.math.BigDecimal("500"), true, tw.agentcraft.minimarket.catalog.domain.CatalogSort.PRICE_DESC)
+        org.mockito.Mockito.`when`(orders.search(filter)).thenReturn(listOf(product))
+        org.mockito.Mockito.`when`(orders.categories()).thenReturn(listOf(tw.agentcraft.minimarket.orders.CategorySummary("茶葉", 4)))
+        val found = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")
+            .param("q", " 烏龍 ").param("category", "茶葉", "咖啡").param("minPrice", "100").param("maxPrice", "500")
+            .param("inStock", "true").param("sort", "price_desc")).andReturn().response
+        kotlin.test.assertEquals(200, found.status)
+        kotlin.test.assertEquals(60001L, mapper.readTree(found.contentAsString).get(0).path("id").asLong())
+        val categories = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/categories")).andReturn().response
+        kotlin.test.assertEquals(200, categories.status)
+        val category = mapper.readTree(categories.contentAsString).get(0)
+        kotlin.test.assertEquals("茶葉", category.path("name").asString())
+        kotlin.test.assertEquals(4, category.path("count").asInt())
+    }
+
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品搜尋非法參數回 400`() {
+        val invalid = listOf(
+            "minPrice" to "abc", "minPrice" to "-1", "maxPrice" to "1.001", "maxPrice" to "1e30",
+            "inStock" to "maybe", "sort" to "recommended", "sort" to "new",
+            "q" to "茶".repeat(161), "q" to "茶\u0000葉", "category" to "茶\u0000葉"
+        )
+        for ((name, value) in invalid) {
+            val status = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products").param(name, value)).andReturn().response.status
+            kotlin.test.assertEquals(400, status, "$name=$value")
+        }
+        kotlin.test.assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")
+            .param("minPrice", "500").param("maxPrice", "200")).andReturn().response.status)
+        org.mockito.Mockito.verify(orders, org.mockito.Mockito.never()).products()
+    }
 }

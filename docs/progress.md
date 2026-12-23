@@ -186,3 +186,48 @@ Node 27 項、JS 語法、兩項規範與差異格式檢查通過。專案沒有
 
 下單成功但回應遺失時，改為保留原購物車與識別，讓顧客按「確認這筆訂單」取回原訂單，不再被重新報價擋住；重新整理與多分頁也適用。Gradle 62 項、Node 36 項、瀏覽器 80 項通過，並以真實後端確認只建立一筆訂單。未提交，待人工驗收。詳見 [任務紀錄](ai/MINI-S057.md)。
 
+## MINI-S045 下單重複送出防止（2026-12-22）
+
+核對後端既有 Idempotency-Key＋advisory lock＋request_key UNIQUE 已能保證同識別只建一筆，未改主程式、無 migration。新增 7 項真實 HTTP／PostgreSQL 併發測試（20 連線同識別只建一筆且扣一次庫存等）並在 OpenAPI 補參數說明。與設計稿 MM-19 的「10 分鐘內同內容攔截」仍有落差，待決定項見 [任務紀錄](ai/MINI-S045.md)。待 Code Review；未 commit，Portal 未同步。
+
+## MINI-S045 審查修正（2026-12-23）
+
+「同識別不同內容」的併發測試改為逐一核對：勝出內容全部 201、另一內容全部 409。改壞實作可被測出（已還原）；`test bootJar` 68 項通過、0 略過。主程式未改。詳見 [任務紀錄](ai/MINI-S045.md)。
+
+## MINI-S041 結帳時庫存不足擋下（後端，2026-12-22）
+
+先以 PostgreSQL 多執行緒測試核對既有下單：依商品識別排序鎖列、條件扣庫存與整單回滾已能防止超賣與死結（20 執行緒搶 5 件恰成立 5 筆）；落差是 409 未列出不足品項。補上 `code: INSUFFICIENT_STOCK` 與 `shortages`（商品、要求數量、目前庫存），保留 `error` 欄位相容；OpenAPI 只追加 schema。未新增 migration。`npm run test:orders` 65 項 0 失敗、`gradlew test build` 通過、規範檢查一致。整單拒絕或部分成立、是否預扣保留庫存、報價 API 400／409 不一致列為待決定。待 Code Review 與人工驗收，未提交；Portal 全域進度未同步。詳見 [MINI-S041 紀錄](ai/MINI-S041.md)。
+
+## MINI-S026 分類列表、篩選與搜尋 API（2026-12-21）
+
+`GET /api/products` 新增選填的關鍵字、分類、價格範圍、現貨與價格排序參數（不帶參數行為不變），新增 `GET /api/categories`，同步 OpenAPI 與測試。`server/gradlew -p server --offline test build` 成功：48 項通過、17 項需外部資料庫的測試略過；兩項規範檢查通過。店長推薦、新上架、茶種子分類、到店自取等因缺資料與產品決定未實作。待 Code Review 與人工驗收，未提交；Portal 未同步。詳見 [MINI-S026](ai/MINI-S026.md)。
+
+## MINI-S023 後端：結帳試算（免註冊）（2026-12-21）
+
+新增 `GET /api/checkout/options` 與 `POST /api/checkout/quote`：取貨方式、運費、免運與固定金額優惠碼試算，不建立訂單、不收個資、無 Migration。運費、免運門檻與優惠碼預設不設定，目前只有到店自取可選。Gradle 建置 66 項（17 項需資料庫略過）通過；臨時 PostgreSQL 上 `npm run test:orders` 64 項全部通過。未提交、未人工驗收、未部署；待決定事項與限制見 [任務交接](ai/MINI-S023.md)。
+
+## MINI-S028 訪客查單與進度後端（2026-12-22）
+
+新增 `POST /api/orders/lookup`（訂單編號＋手機末三碼）、V8 遷移（可讀訂單編號、手機末三碼欄位、狀態歷程）與雙層失敗限流，查無與不符回相同 404。`gradlew test build` 與臨時 PostgreSQL 上 `npm run test:orders` 通過。手機末三碼目前無寫入路徑、付款與物流資料不存在，列為待決定。待驗證與人工驗收，未 commit。詳見 [任務紀錄](ai/MINI-S028.md)。
+
+### MINI-S028 獨立審查修正（2026-12-23）
+
+建單與以識別碼查單的回應新增可讀訂單編號 `orderNumber`，重送回傳同一個；OpenAPI 同步。手機末三碼由誰寫入仍待本人決定，目前經正常下單的訂單用查單 API 都查不到。Gradle 77 項通過、0 略過。未提交，待人工驗收。詳見 [任務紀錄](ai/MINI-S028.md)。
+
+## MINI-S031 後台訂單管理 JSON API（2026-12-22）
+
+既有 HTML 後台（/admin 列表與表單推進狀態）保留不動，新增只限店長的 `GET /api/admin/orders`（狀態篩選、訂單編號搜尋、分頁、排序、各狀態數量）、`GET /api/admin/orders/{id}`（揀貨清單、下一狀態）與 `POST /api/admin/orders/{id}/status`（沿用 NEW→PREPARING→COMPLETED，只能前進一步，衝突回 409），並更新 OpenAPI。未登入回 401、店員回 403。沒有新增 Migration 或依賴。
+
+`server/gradlew -p server --offline test build --no-daemon`（Java 21）BUILD SUCCESSFUL，68 項，17 項因未設外部資料庫略過，新增 7 項通過；臨時 PostgreSQL 執行 `npm run test:orders` BUILD SUCCESSFUL，66 項，2 項（示範重置）略過；`node scripts/check-standard.mjs` 一致。出貨狀態、寄件代碼與物流商、通知顧客、出貨期限、店員是否可讀等產品規則待本人決定，未實作。待 Code Review 與人工驗收，未提交。詳見 [MINI-S031 紀錄](ai/MINI-S031.md)。
+
+## MINI-S033 後台商品上架與規格 API（2026-12-22）
+
+新增店長專用 /api/admin/products：商品列表與詳情、新增、整筆更新基本資料、設定庫存、整組設定規格（排序、取消、單一歸屬、不巢狀）；沿用 S021 的 SKU 與 product_variants，未新增 Migration，未改既有商品列表與網頁後台。另設 /api/admin 專用安全鏈：未登入 401、非店長或缺 CSRF 403，不修改 StoreSecurity 以避開未合併 PR 衝突。OpenAPI 與 PostgreSQL 整合測試同步新增。上架狀態、原價、照片上傳等設計稿欄位待本人決定。待 Code Review 與人工驗收，未提交。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 獨立審查修正（2026-12-23）
+
+商品照片路徑加上 64 字元上限（與資料庫欄位一致），新增與更新超過時回 400，不再變成 500；OpenAPI 同步。Gradle 68 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 示範模式並行讀取修正（2026-12-23）
+
+後台商品列表與單筆改成單次查詢，示範模式下讀取途中有人新增或移除規格 SKU 不再回 500。Gradle 70 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
