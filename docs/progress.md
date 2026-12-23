@@ -160,3 +160,10 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ### MINI-S028 獨立審查修正（2026-12-23）
 
 建單與以識別碼查單的回應新增可讀訂單編號 `orderNumber`，重送回傳同一個；OpenAPI 同步。手機末三碼由誰寫入仍待本人決定，目前經正常下單的訂單用查單 API 都查不到。Gradle 77 項通過、0 略過。未提交，待人工驗收。詳見 [任務紀錄](ai/MINI-S028.md)。
+
+## MINI-S031 後台訂單管理 JSON API（2026-12-22）
+
+既有 HTML 後台（/admin 列表與表單推進狀態）保留不動，新增只限店長的 `GET /api/admin/orders`（狀態篩選、訂單編號搜尋、分頁、排序、各狀態數量）、`GET /api/admin/orders/{id}`（揀貨清單、下一狀態）與 `POST /api/admin/orders/{id}/status`（沿用 NEW→PREPARING→COMPLETED，只能前進一步，衝突回 409），並更新 OpenAPI。未登入回 401、店員回 403。沒有新增 Migration 或依賴。
+
+`server/gradlew -p server --offline test build --no-daemon`（Java 21）BUILD SUCCESSFUL，68 項，17 項因未設外部資料庫略過，新增 7 項通過；臨時 PostgreSQL 執行 `npm run test:orders` BUILD SUCCESSFUL，66 項，2 項（示範重置）略過；`node scripts/check-standard.mjs` 一致。出貨狀態、寄件代碼與物流商、通知顧客、出貨期限、店員是否可讀等產品規則待本人決定，未實作。待 Code Review 與人工驗收，未提交。詳見 [MINI-S031 紀錄](ai/MINI-S031.md)。
+
