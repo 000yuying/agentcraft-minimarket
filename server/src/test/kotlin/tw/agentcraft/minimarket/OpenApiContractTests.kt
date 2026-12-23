@@ -43,7 +43,9 @@ class OpenApiContractTests {
 
     @Test
     fun `OpenAPI 與 MVC JSON API 路由雙向一致`() {
-        val spec = JsonMapper.builder().build().readTree(Path.of("../postman/specs/minimarket.json").toFile())
+        // 合併時 Git 可能留下兩份同名定義且不報衝突；一般解析只取最後一份，因此明確拒絕重複鍵。
+        val strict = JsonMapper.builder(tools.jackson.core.json.JsonFactory.builder().enable(tools.jackson.core.StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()).build()
+        val spec = strict.readTree(Path.of("../postman/specs/minimarket.json").toFile())
         assertTrue(spec.path("openapi").asString().startsWith("3.1."), "規格必須使用 OpenAPI 3.1")
         val paths = spec.path("paths")
         assertTrue(paths.isObject, "paths 必須為物件")

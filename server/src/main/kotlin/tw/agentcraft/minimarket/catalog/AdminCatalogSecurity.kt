@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
+import org.springframework.security.web.csrf.CsrfException
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import tw.agentcraft.minimarket.demo.DemoSessions
@@ -45,7 +46,12 @@ class AdminCatalogSecurity(
         http.requestCache { it.disable() }
         http.exceptionHandling {
             it.authenticationEntryPoint { _, response, _ -> json(response, 401, "請先登入店家後台") }
-            it.accessDeniedHandler { _, response, _ -> json(response, 403, "只有店長可以維護商品，或頁面已過期請重新整理") }
+            // 這條安全鏈同時涵蓋商品與訂單後台 API，訊息須依原因與功能區分。
+            it.accessDeniedHandler { request, response, error -> json(response, 403, when {
+                error is CsrfException -> "頁面已過期，請重新整理後再試"
+                request.requestURI.removePrefix(request.contextPath).startsWith("/api/admin/orders") -> "只有店長可以管理訂單"
+                else -> "只有店長可以維護商品"
+            }) }
         }
         http.addFilterBefore(WriteThrottle(ordersPerMinute, writesPerMinute), UsernamePasswordAuthenticationFilter::class.java)
         http.addFilterBefore(DemoSessions(settings, jdbc, TransactionTemplate(transactionManager)), UsernamePasswordAuthenticationFilter::class.java)

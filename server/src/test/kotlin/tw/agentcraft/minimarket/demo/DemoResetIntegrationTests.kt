@@ -85,6 +85,26 @@ class DemoResetIntegrationTests {
             assertNumbering()
         }
     }
+    @Test fun `所有業務資料表都納入重置 新增資料表時必須一併檢查`() {
+        reset.reset()
+        fun counts() = jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'", String::class.java)
+            .map { it!! }.filter { it !in setOf("flyway_schema_history", "demo_generation") }.sorted()
+            .associateWith { jdbc.queryForObject("SELECT count(*) FROM $it", Int::class.java)!! }
+        val expected = counts()
+        assertEquals(setOf("guest_order_lines", "guest_orders", "order_number_counters", "order_status_events", "product_variants", "products", "store_accounts"),
+            expected.keys, "資料表有增減，請確認 DemoReset 與本測試都已涵蓋")
+        // 每張表都多放一筆，含不在範例目錄內的商品與規格分組。
+        val extra = jdbc.queryForObject("INSERT INTO products(name,unit_price,stock) VALUES ('重置測試商品',10,5) RETURNING id", Long::class.java)!!
+        jdbc.update("INSERT INTO product_variants(product_id,sku_id,label) VALUES (?,?,'測試規格')", extra, demoCatalog().first().id)
+        val order = orders.create(UUID.randomUUID(), CartRequest(listOf(CartLine(extra, 1))))
+        jdbc.update("UPDATE guest_orders SET created_at=created_at - interval '30 days' WHERE id=?", order.id)
+        jdbc.update("INSERT INTO order_number_counters(day,last) VALUES ('2000-01-01',1)")
+        accounts.create("temporary-all", "STAFF", "temporary-test-014".toCharArray(), "temporary-test-014".toCharArray())
+        counts().forEach { (table, count) -> assertTrue(count > expected.getValue(table), "$table 應多出測試資料") }
+        reset.reset()
+        assertEquals(expected - "order_number_counters", counts() - "order_number_counters")
+        assertEquals(DEMO_ORDERS, jdbc.queryForObject("SELECT sum(last) FROM order_number_counters", Int::class.java))
+    }
     @Test fun `進行中的下單交易先提交 重置等待後清除訂單且庫存一致`() {
         val first = demoCatalog().first()
         reset.reset()
@@ -182,5 +202,17 @@ class DemoResetIntegrationTests {
         } finally {
             jdbc.update("DELETE FROM products WHERE name='S033 並行規格'")
         }
+    }
+    @Test fun `示範模式重複推進訂單回 409 不會變成 500`() {
+        reset.reset()
+        val id = jdbc.queryForObject("SELECT id FROM guest_orders WHERE status='NEW' LIMIT 1", UUID::class.java)!!
+        val session = org.springframework.mock.web.MockHttpSession()
+        fun advance() = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admin/orders/$id/status")
+            .session(session).contentType("application/json").content("""{"status":"PREPARING"}""")
+            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user("manager@test.com").roles("MANAGER"))
+            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andReturn().response.status
+        assertEquals(200, advance())
+        assertEquals(409, advance())
+        assertEquals("PREPARING", jdbc.queryForObject("SELECT status FROM guest_orders WHERE id=?", String::class.java, id))
     }
 }

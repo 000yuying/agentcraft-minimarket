@@ -79,6 +79,10 @@ class AdminOrderApiIntegrationTests {
         assertEquals(403, run(advance(id, """{"status":"PREPARING"}""").with(staff).with(csrf())).status)
         assertEquals(403, run(advance(id, """{"status":"PREPARING"}""").with(manager)).status)
         assertEquals("只有店長可以管理訂單", json(run(get("/api/admin/orders").with(staff))).path("error").asString())
+        // 與商品後台共用安全鏈：未登入與缺 CSRF 都要回可讀的 JSON，不可誤說成沒有店長權限。
+        assertEquals("請先登入店家後台", json(run(get("/api/admin/orders"))).path("error").asString())
+        assertEquals("頁面已過期，請重新整理後再試", json(run(advance(id, """{"status":"PREPARING"}""").with(manager))).path("error").asString())
+        assertEquals("只有店長可以維護商品", json(run(get("/api/admin/products").with(staff))).path("error").asString())
         assertEquals("NEW", status(id))
     }
 
@@ -120,6 +124,33 @@ class AdminOrderApiIntegrationTests {
         assertEquals(all.path("orders").get(1).path("id").asString(), paged.path("orders").get(0).path("id").asString())
         val beyond = json(run(get("/api/admin/orders").with(manager).param("page", "9999")))
         assertEquals(0, beyond.path("orders").size())
+    }
+
+    @Test fun `可用可讀編號或識別開頭搜尋 清單 明細與推進都回傳可讀編號`() {
+        val first = order(0 to 1)
+        val second = order(1 to 1)
+        fun number(id: UUID) = jdbc.queryForObject("SELECT order_no FROM guest_orders WHERE id=?", String::class.java, id)!!
+        fun search(q: String) = run(get("/api/admin/orders").with(manager).param("q", q).param("size", "100"))
+        fun ids(response: MockHttpServletResponse) = json(response).path("orders").items().map { it.path("id").asString() }
+        val number = number(first)
+        for (q in listOf(number, number.lowercase(), " #$number ")) {
+            val response = search(q)
+            assertEquals(200, response.status, q)
+            assertTrue(first.toString() in ids(response), q)
+            assertTrue(second.toString() !in ids(response), q)
+            assertTrue(json(response).path("orders").items().all { it.path("orderNumber").asString("").startsWith(number) }, q)
+            assertEquals(json(response).path("totalItems").asInt(), json(response).path("counts").path("ALL").asInt(), q)
+        }
+        val sameDay = ids(search(number.take(12)))
+        assertTrue(first.toString() in sameDay && second.toString() in sameDay, "同一天的編號開頭可找到兩筆")
+        val byId = json(search(second.toString().take(13)))
+        assertEquals(1, byId.path("totalItems").asInt())
+        assertEquals(number(second), byId.path("orders").get(0).path("orderNumber").asString(""))
+        assertEquals(0, json(search("MM-20000101-999")).path("totalItems").asInt())
+        for (q in listOf("MM%", "MM-2026_223", "MMX", "MM-" + "1".repeat(30))) assertEquals(400, search(q).status, q)
+
+        assertEquals(number, json(run(get("/api/admin/orders/$first").with(manager))).path("orderNumber").asString(""))
+        assertEquals(number, json(run(advance(first, """{"status":"PREPARING"}""").with(manager).with(csrf()))).path("orderNumber").asString(""))
     }
 
     @Test fun `列表非法參數回 400`() {

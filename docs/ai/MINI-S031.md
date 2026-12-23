@@ -17,7 +17,7 @@
 
 | 方法與路徑 | 用途 |
 |---|---|
-| `GET /api/admin/orders` | 列表。參數 `status`（NEW／PREPARING／COMPLETED）、`q`（訂單編號開頭，可含 #）、`page`（從 1 起）、`size`（1～100，預設 20）、`sort`（`oldest` 預設／`newest`）。回傳 `orders`、`counts`（三種狀態與 ALL，套用搜尋條件、不受 status 影響）、`page`、`size`、`totalItems`、`totalPages`。 |
+| `GET /api/admin/orders` | 列表。參數 `status`（NEW／PREPARING／COMPLETED）、`q`（可讀訂單編號 `MM-日期-流水號` 或識別碼 UUID 的開頭，可含 #，大小寫不拘）、`page`（從 1 起）、`size`（1～100，預設 20）、`sort`（`oldest` 預設／`newest`）。回傳 `orders`、`counts`（三種狀態與 ALL，套用搜尋條件、不受 status 影響）、`page`、`size`、`totalItems`、`totalPages`。 |
 | `GET /api/admin/orders/{id}` | 明細：狀態、總額、商品件數、`nextStatus`（已完成為 null）、`lines`（揀貨清單）。 |
 | `POST /api/admin/orders/{id}/status` | JSON `{"status":"PREPARING"}`，只能前進一步；在交易內鎖住該列、比對目前狀態後更新。 |
 
@@ -45,6 +45,12 @@
 - 臨時 postgres:18.3-alpine 容器（POSTGRES_DB=agentcraft_mini_s004_test、隨機埠）執行 `MINI_DATABASE_URL=… npm run test:orders`：BUILD SUCCESSFUL；66 項，0 失敗，2 項略過（示範重置需另一個資料庫）。容器用完已移除。
 - `node scripts/check-standard.mjs`：工程規範引用 0.2.1 一致。
 
+## 支援可讀訂單編號（2026-12-23，獨立審查修正）
+
+MINI-S028 讓顧客拿到 `MM-20261223-001` 這種編號，但後台搜尋只接受 UUID，店長照顧客給的編號查會得到 400。現在兩種都能查；清單、明細與推進狀態的回應新增 `orderNumber`。這段依賴 MINI-S028 的 `order_no` 欄位，必須在 MINI-S028 與 MINI-S031 都合併後才能帶入。網頁後台 `/admin` 沒有修改。
+
+Gradle `test bootJar` 118 項通過，0 失敗、0 略過；新增測試在修正前失敗。
+
 ## 待決定（附建議）
 
 1. **出貨狀態**：要不要在 PREPARING 與 COMPLETED 之間加 `SHIPPED`（已出貨），以及到店自取的「到店待取」？建議：先加 `SHIPPED`，COMPLETED 代表顧客已取貨或簽收；這需要 Migration 改 CHECK，另開工單或在本工單第二階段做。
@@ -59,5 +65,5 @@
 ## 限制
 
 - 未做 HTTP 實機（瀏覽器或 curl）驗證，401／403 以 MockMvc 經過完整 Spring Security 過濾鏈驗證。
-- 搜尋只比對訂單編號開頭；顧客姓名、電話搜尋要等有顧客資料。
+- 搜尋只比對可讀訂單編號或識別碼的開頭；顧客姓名、電話搜尋要等有顧客資料。
 - Portal 全域索引與工單留言不在本次可寫範圍，交給派工者同步。
