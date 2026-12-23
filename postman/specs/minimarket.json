@@ -12,7 +12,7 @@
   "paths": {
     "/api/products": {
       "get": {
-        "summary": "取得後端商品、單價及可售庫存",
+        "summary": "取得、搜尋、篩選與排序後端商品、單價及可售庫存",
         "responses": {
           "200": {
             "description": "成功",
@@ -28,12 +28,81 @@
             }
           },
           "400": {
-            "description": "非法輸入"
-          },
-          "409": {
-            "description": "庫存不足或重送內容衝突"
+            "description": "非法輸入（參數型別錯誤、價格範圍錯誤、關鍵字過長、控制字元或不支援的排序）"
           }
-        }
+        },
+        "description": "所有參數皆可省略；不帶參數時依 id 回傳全部商品。不同條件取交集，多個分類取聯集；沒有符合者回 200 與空陣列，回傳筆數即結果總數（不分頁）。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "商品名稱關鍵字（部分相符、不分英文大小寫）；前後空白忽略，空白視為未指定。不得含控制字元。",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "分類名稱（完全相符），重複參數可多選；只有一個參數值時，半形逗號視為分隔多個分類。未知分類不回錯誤。",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "description": "最低單價（含）。不得高於 maxPrice。",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "multipleOf": 0.01
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "description": "最高單價（含）。",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "multipleOf": 0.01
+            }
+          },
+          {
+            "name": "inStock",
+            "in": "query",
+            "required": false,
+            "description": "true 時只回有現貨（stock > 0）的商品。",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "價格排序，同價依 id；省略時依 id。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc"
+              ]
+            }
+          }
+        ]
       }
     },
     "/api/cart/quote": {
@@ -87,7 +156,21 @@
             "description": "非法輸入"
           },
           "409": {
-            "description": "庫存不足或重送內容衝突"
+            "description": "庫存不足或重送內容衝突",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StockShortageError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "429": {
             "description": "同 IP 每分鐘超過 10 次下單",
@@ -115,6 +198,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
+            "description": "重送識別（UUID）。同一識別同內容重送回傳原訂單（仍為 201，不再扣庫存）；同識別不同購物車回 409；缺少或非 UUID 回 400。識別目前永久保存於訂單、無有效期限（待產品決定）。",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -277,6 +361,101 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categories": {
+      "get": {
+        "summary": "取得商品分類與各分類商品數",
+        "description": "只列出有商品的分類，依各分類最早建立的商品排列；數量包含售完商品，不受搜尋與篩選條件影響。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checkout/options": {
+      "get": {
+        "summary": "免註冊取得取貨方式、運費與免運門檻；店家未設定運費的方式不可選",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checkout/quote": {
+      "post": {
+        "summary": "免註冊結帳試算：依取貨方式與優惠碼計算運費、折扣與總額；不建立訂單、不扣庫存、不收個資",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "購物車或欄位不合法、庫存不足、優惠碼無效或未達消費門檻",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "此取貨方式尚未開放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "請求過於頻繁（與其他寫入請求共用每個 IP 每分鐘上限）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
               }
             }
           }
@@ -1223,6 +1402,237 @@
           }
         }
       },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "給使用者看的繁體中文錯誤訊息"
+          }
+        }
+      },
+      "StockShortage": {
+        "type": "object",
+        "required": [
+          "productId",
+          "name",
+          "requested",
+          "available"
+        ],
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "購物車要求的數量"
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "送單當下鎖定商品列時的實際庫存；0 代表售完"
+          }
+        }
+      },
+      "StockShortageError": {
+        "type": "object",
+        "required": [
+          "error",
+          "code",
+          "shortages"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "examples": [
+              "有 1 樣商品庫存不足，請調整數量後再送出"
+            ]
+          },
+          "code": {
+            "const": "INSUFFICIENT_STOCK"
+          },
+          "shortages": {
+            "type": "array",
+            "minItems": 1,
+            "description": "依商品識別遞增排序，只列不足的品項",
+            "items": {
+              "$ref": "#/components/schemas/StockShortage"
+            }
+          }
+        },
+        "description": "MINI-S041：庫存不足時 code 為 INSUFFICIENT_STOCK 並附 shortages；同一 Idempotency-Key 內容不同時只有 error。庫存檢查在交易內鎖定商品列後進行，整張購物車不成立、不扣任何庫存。"
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "ShippingMethod": {
+        "type": "string",
+        "enum": [
+          "STORE_PICKUP",
+          "CONVENIENCE_STORE",
+          "HOME_DELIVERY"
+        ],
+        "description": "到店自取、超商取貨、宅配"
+      },
+      "ShippingOption": {
+        "type": "object",
+        "required": [
+          "method",
+          "available",
+          "fee"
+        ],
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "fee": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
+      "CheckoutOptions": {
+        "type": "object",
+        "required": [
+          "shippingMethods",
+          "freeShippingThreshold"
+        ],
+        "properties": {
+          "shippingMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingOption"
+            }
+          },
+          "freeShippingThreshold": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "折扣前商品小計達此金額免運；null 表示沒有免運"
+          }
+        }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "required": [
+          "lines",
+          "shippingMethod"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "productId",
+                "quantity"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "productId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "shippingMethod": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "couponCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "不分大小寫；省略、null 或空白表示不使用"
+          }
+        }
+      },
+      "CheckoutQuote": {
+        "type": "object",
+        "required": [
+          "lines",
+          "subtotal",
+          "shippingMethod",
+          "shippingFee",
+          "freeShippingApplied",
+          "couponCode",
+          "discount",
+          "total"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedLine"
+            }
+          },
+          "subtotal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "shippingMethod": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "shippingFee": {
+            "type": "number",
+            "minimum": 0
+          },
+          "freeShippingApplied": {
+            "type": "boolean"
+          },
+          "couponCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
       "OrderLookupRequest": {
         "type": "object",
         "required": [
@@ -1311,17 +1721,6 @@
                 }
               }
             }
-          }
-        }
-      },
-      "Error": {
-        "type": "object",
-        "required": [
-          "error"
-        ],
-        "properties": {
-          "error": {
-            "type": "string"
           }
         }
       },

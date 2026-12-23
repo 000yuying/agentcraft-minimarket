@@ -153,6 +153,26 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 新增獨立抽屜 JS／CSS，首頁沿用既有購物車、報價及下單 API，加入固定標題／底部操作、手機全螢幕、空車、移除復原與動態觸發鈕焦點管理。4 項新增單元與既有 redesign 16 項、兩項規範檢查通過；瀏覽器因 listen EPERM 且沙箱外申請遭拒，未進入畫面驗證。跨頁尚未完整接入，待 MINI-S022 與全站範圍確認；免運／規格／加購／最近看過缺契約，停止相關部分並待本人決定。未提交、推送或發布，Portal 超出可寫範圍未同步。詳見 [交接紀錄](ai/MINI-S025.md)。
 
+## MINI-S045 下單重複送出防止（2026-12-22）
+
+核對後端既有 Idempotency-Key＋advisory lock＋request_key UNIQUE 已能保證同識別只建一筆，未改主程式、無 migration。新增 7 項真實 HTTP／PostgreSQL 併發測試（20 連線同識別只建一筆且扣一次庫存等）並在 OpenAPI 補參數說明。與設計稿 MM-19 的「10 分鐘內同內容攔截」仍有落差，待決定項見 [任務紀錄](ai/MINI-S045.md)。待 Code Review；未 commit，Portal 未同步。
+
+## MINI-S045 審查修正（2026-12-23）
+
+「同識別不同內容」的併發測試改為逐一核對：勝出內容全部 201、另一內容全部 409。改壞實作可被測出（已還原）；`test bootJar` 68 項通過、0 略過。主程式未改。詳見 [任務紀錄](ai/MINI-S045.md)。
+
+## MINI-S041 結帳時庫存不足擋下（後端，2026-12-22）
+
+先以 PostgreSQL 多執行緒測試核對既有下單：依商品識別排序鎖列、條件扣庫存與整單回滾已能防止超賣與死結（20 執行緒搶 5 件恰成立 5 筆）；落差是 409 未列出不足品項。補上 `code: INSUFFICIENT_STOCK` 與 `shortages`（商品、要求數量、目前庫存），保留 `error` 欄位相容；OpenAPI 只追加 schema。未新增 migration。`npm run test:orders` 65 項 0 失敗、`gradlew test build` 通過、規範檢查一致。整單拒絕或部分成立、是否預扣保留庫存、報價 API 400／409 不一致列為待決定。待 Code Review 與人工驗收，未提交；Portal 全域進度未同步。詳見 [MINI-S041 紀錄](ai/MINI-S041.md)。
+
+## MINI-S026 分類列表、篩選與搜尋 API（2026-12-21）
+
+`GET /api/products` 新增選填的關鍵字、分類、價格範圍、現貨與價格排序參數（不帶參數行為不變），新增 `GET /api/categories`，同步 OpenAPI 與測試。`server/gradlew -p server --offline test build` 成功：48 項通過、17 項需外部資料庫的測試略過；兩項規範檢查通過。店長推薦、新上架、茶種子分類、到店自取等因缺資料與產品決定未實作。待 Code Review 與人工驗收，未提交；Portal 未同步。詳見 [MINI-S026](ai/MINI-S026.md)。
+
+## MINI-S023 後端：結帳試算（免註冊）（2026-12-21）
+
+新增 `GET /api/checkout/options` 與 `POST /api/checkout/quote`：取貨方式、運費、免運與固定金額優惠碼試算，不建立訂單、不收個資、無 Migration。運費、免運門檻與優惠碼預設不設定，目前只有到店自取可選。Gradle 建置 66 項（17 項需資料庫略過）通過；臨時 PostgreSQL 上 `npm run test:orders` 64 項全部通過。未提交、未人工驗收、未部署；待決定事項與限制見 [任務交接](ai/MINI-S023.md)。
+
 ## MINI-S028 訪客查單與進度後端（2026-12-22）
 
 新增 `POST /api/orders/lookup`（訂單編號＋手機末三碼）、V8 遷移（可讀訂單編號、手機末三碼欄位、狀態歷程）與雙層失敗限流，查無與不符回相同 404。`gradlew test build` 與臨時 PostgreSQL 上 `npm run test:orders` 通過。手機末三碼目前無寫入路徑、付款與物流資料不存在，列為待決定。待驗證與人工驗收，未 commit。詳見 [任務紀錄](ai/MINI-S028.md)。
@@ -178,4 +198,3 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ### MINI-S033 示範模式並行讀取修正（2026-12-23）
 
 後台商品列表與單筆改成單次查詢，示範模式下讀取途中有人新增或移除規格 SKU 不再回 500。Gradle 70 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
-
