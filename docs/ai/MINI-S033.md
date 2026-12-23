@@ -82,6 +82,13 @@
 11. 庫存調整語意：本次與既有表單一致為「設定絕對數量」；設計稿有 ± 按鈕，若要避免與同時下單互相覆蓋，建議改為加減量或帶上預期舊值。
 12. 列表分頁與篩選（全部／低庫存／售完／草稿）：本次未分頁，商品數成長後建議加分頁與篩選參數。
 
+## 審查修正：示範模式並行讀取（PR #31，2026-12-23）
+
+- 問題：示範模式的已登入請求先進入 READ COMMITTED 外層交易，內層指定的 REPEATABLE READ 不生效。商品與規格分兩次查詢，中間若新增規格 SKU，列表會拋出 `NoSuchElementException` 而回 500。單筆查詢在規格 SKU 於兩次查詢之間被刪除時也有同樣問題（目前沒有刪除商品的 API，只有直接改資料庫才會遇到）。兩者都經測試重現屬實。
+- 作法：列表與單筆改成同一個 SQL 查詢，一次取得商品、規格與所屬商品；移除不生效的隔離層級設定。示範交易、API 格式與排序不變。
+- 測試：`DemoResetIntegrationTests` 新增 2 項，以資料表鎖固定重現查詢期間的資料變更，修正前都失敗。
+- 實跑：自建 `postgres:18.3-alpine` 容器，`./server/gradlew -p server --offline --no-daemon test bootJar`，70 項通過、0 失敗、0 略過；兩項規範檢查與 `git diff --check` 通過。容器、volume、`server/build`、`server/.gradle` 已移除。
+
 ## 檔案清單（S033）
 
 - server/src/main/kotlin/tw/agentcraft/minimarket/catalog/AdminCatalog.kt（新增）

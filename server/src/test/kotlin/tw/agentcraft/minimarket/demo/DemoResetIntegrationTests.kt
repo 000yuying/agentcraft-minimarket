@@ -94,4 +94,72 @@ class DemoResetIntegrationTests {
         }
     }
 
+    private fun managerSession(): org.springframework.mock.web.MockHttpSession {
+        val loginPage = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/login")).andReturn().request.getSession(false) as org.springframework.mock.web.MockHttpSession
+        val result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/login")
+            .session(loginPage).param("username", "manager@test.com").param("password", "integration-test-only-014")
+            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())).andReturn()
+        return result.request.getSession(false) as org.springframework.mock.web.MockHttpSession
+    }
+
+    /** 已登入的示範請求讀到 table 時先被鎖住，等 change 提交後才繼續，固定重現兩次查詢之間的資料變更。 */
+    private fun readWhileChanging(path: String, table: String, change: () -> Unit): org.springframework.mock.web.MockHttpServletResponse {
+        val session = managerSession()
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            val reading = org.springframework.transaction.support.TransactionTemplate(transactionManager).execute {
+                jdbc.execute("LOCK TABLE $table IN ACCESS EXCLUSIVE MODE")
+                val request = executor.submit<org.springframework.mock.web.MockHttpServletResponse> {
+                    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).session(session)).andReturn().response
+                }
+                val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
+                while (jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted AND relation=?::regclass", Int::class.java, table) == 0) {
+                    check(System.nanoTime() < deadline) { "請求沒有等待 $table 的鎖" }
+                    Thread.sleep(20)
+                }
+                change()
+                request
+            }!!
+            return reading.get(10, java.util.concurrent.TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun addVariant(owner: Long): Long {
+        val sku = jdbc.queryForObject("INSERT INTO products(name,category,unit_price,stock) VALUES ('S033 並行規格','茶葉',120,3) RETURNING id", Long::class.java)!!
+        jdbc.update("INSERT INTO product_variants(product_id,sku_id,label,position) VALUES (?,?,'並行規格',99)", owner, sku)
+        return sku
+    }
+
+    @Test fun `示範模式讀取後台商品列表時新增規格 SKU 不會回 500`() {
+        reset.reset()
+        val owner = demoCatalog().first().id
+        try {
+            var sku = 0L
+            val response = readWhileChanging("/api/admin/products", "product_variants") { sku = addVariant(owner) }
+            assertEquals(200, response.status)
+            val products = tools.jackson.databind.json.JsonMapper.builder().build().readTree(response.contentAsString)
+            fun find(id: Long) = (0 until products.size()).map { products.get(it) }.singleOrNull { it.path("product").path("id").asLong() == id }
+            // 規格與可售 SKU 來自同一次查詢：兩邊都看得到，或都看不到。
+            val listed = find(owner)!!.path("variants").let { all -> (0 until all.size()).any { all.get(it).path("product").path("id").asLong() == sku } }
+            assertEquals(listed, find(sku) != null)
+            if (listed) assertEquals(owner, find(sku)!!.path("variantOf").asLong())
+        } finally {
+            jdbc.update("DELETE FROM products WHERE name='S033 並行規格'")
+        }
+    }
+
+    @Test fun `示範模式讀取單一後台商品時規格 SKU 被移除不會回 500`() {
+        reset.reset()
+        val owner = demoCatalog().first().id
+        try {
+            val sku = addVariant(owner)
+            val response = readWhileChanging("/api/admin/products/$owner", "products") { jdbc.update("DELETE FROM products WHERE id=?", sku) }
+            assertEquals(200, response.status)
+            assertFalse(response.contentAsString.contains("並行規格"))
+        } finally {
+            jdbc.update("DELETE FROM products WHERE name='S033 並行規格'")
+        }
+    }
 }

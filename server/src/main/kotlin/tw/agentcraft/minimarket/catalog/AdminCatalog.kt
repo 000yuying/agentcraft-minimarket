@@ -3,11 +3,11 @@ package tw.agentcraft.minimarket.catalog
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import tw.agentcraft.minimarket.cart.domain.CatalogProduct
 import tw.agentcraft.minimarket.orders.ProductMissing
 import java.math.BigDecimal
+import java.sql.ResultSet
 
 /** 規格分組違反單一歸屬或不可巢狀的規則；回 409。 */
 class CatalogConflict(message: String) : RuntimeException(message)
@@ -36,37 +36,39 @@ class AdminCatalogService(private val jdbc: JdbcTemplate) {
         private val PRICE_LIMIT = BigDecimal("100000000000000000") // NUMERIC(19,2) 整數部分最多 17 位
     }
 
-    private val rows = RowMapper { rs, _ ->
-        CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
-    }
-    private data class Link(val productId: Long, val skuId: Long, val label: String, val position: Int)
-    private val links = RowMapper { rs, _ -> Link(rs.getLong("product_id"), rs.getLong("sku_id"), rs.getString("label"), rs.getInt("position")) }
-
-    private fun assemble(products: List<CatalogProduct>, all: List<Link>): List<AdminProduct> {
-        val byId = products.associateBy { it.id }
-        val groups = all.groupBy { it.productId }
-        val owner = all.filter { it.productId != it.skuId }.associate { it.skuId to it.productId }
-        return products.map { product ->
-            val variants = groups[product.id].orEmpty().sortedWith(compareBy({ it.position }, { it.skuId }))
-                .map { AdminVariant(it.label, it.position, byId.getValue(it.skuId)) }
-            AdminProduct(product, variants, owner[product.id])
-        }
-    }
-
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    fun list(): List<AdminProduct> = assemble(
-        jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products ORDER BY id", rows),
-        jdbc.query("SELECT product_id,sku_id,label,position FROM product_variants", links)
+    private data class Row(val product: CatalogProduct, val variantOf: Long?, val variant: AdminVariant?)
+    private fun product(rs: ResultSet, prefix: String) = CatalogProduct(
+        rs.getLong("${prefix}id"), rs.getString("${prefix}name"), rs.getBigDecimal("${prefix}unit_price"),
+        rs.getInt("${prefix}stock"), rs.getString("${prefix}category"), rs.getString("${prefix}illustration")
     )
+    private val rows = RowMapper { rs, _ ->
+        val variant = rs.getString("label")?.let { AdminVariant(it, rs.getInt("position"), product(rs, "sku_")) }
+        Row(product(rs, ""), rs.getObject("variant_of") as Long?, variant)
+    }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    /**
+     * 商品、規格與規格 SKU 用同一個查詢讀取，資料必定來自同一時間點。
+     * 示範模式的請求已在外層 READ COMMITTED 交易內，此處指定的隔離層級不會生效，不可拆成多次查詢。
+     */
+    private fun read(where: String, vararg args: Any): List<AdminProduct> = jdbc.query("""
+        SELECT p.id,p.name,p.unit_price,p.stock,p.category,p.illustration,
+            (SELECT min(o.product_id) FROM product_variants o WHERE o.sku_id=p.id AND o.product_id<>p.id) AS variant_of,
+            v.label,v.position,s.id AS sku_id,s.name AS sku_name,s.unit_price AS sku_unit_price,
+            s.stock AS sku_stock,s.category AS sku_category,s.illustration AS sku_illustration
+        FROM products p
+        LEFT JOIN (product_variants v JOIN products s ON s.id=v.sku_id) ON v.product_id=p.id
+        $where ORDER BY p.id,v.position,v.sku_id
+    """.trimIndent(), rows, *args).groupBy { it.product.id }.values.map { group ->
+        AdminProduct(group.first().product, group.mapNotNull { it.variant }, group.first().variantOf)
+    }
+
+    @Transactional(readOnly = true)
+    fun list(): List<AdminProduct> = read("")
+
+    @Transactional(readOnly = true)
     fun get(id: Long): AdminProduct {
         require(id > 0) { "商品識別必須大於零" }
-        val group = jdbc.query("SELECT product_id,sku_id,label,position FROM product_variants WHERE product_id=? OR sku_id=?", links, id, id)
-        val ids = (group.flatMap { listOf(it.productId, it.skuId) } + id).distinct()
-        val products = jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products WHERE id IN (${ids.joinToString(",") { "?" }})", rows, *ids.toTypedArray())
-        if (products.none { it.id == id }) throw ProductMissing()
-        return assemble(products, group).single { it.product.id == id }
+        return read("WHERE p.id=?", id).singleOrNull() ?: throw ProductMissing()
     }
 
     private fun text(value: String?, field: String, max: Int): String {
