@@ -72,6 +72,24 @@ class GuestOrderTests {
         assertEquals(404,call("/api/orders/${UUID.randomUUID()}").statusCode())
         assertEquals(403,call("/api/private-probe").statusCode())
     }
+    @Test fun `HTTP 建單取得可讀編號 冪等重送與查詢回傳同一編號`() {
+        val mapper = tools.jackson.databind.json.JsonMapper.builder().build()
+        val key = UUID.randomUUID()
+        val response = call("/api/orders", cart, key)
+        assertEquals(201, response.statusCode())
+        val created = mapper.readTree(response.body())
+        val number = created.path("orderNumber").asString("")
+        assertTrue(Regex("MM-[0-9]{8}-[0-9]{3,}").matches(number), "建單回應須含可讀訂單編號：${response.body()}")
+        val id = created.path("id").asString()
+        assertEquals(number, jdbc.queryForObject("SELECT order_no FROM guest_orders WHERE id=?", String::class.java, UUID.fromString(id)))
+        val repeated = call("/api/orders", cart, key)
+        assertEquals(201, repeated.statusCode())
+        assertEquals(number, mapper.readTree(repeated.body()).path("orderNumber").asString(""))
+        assertEquals(number, mapper.readTree(call("/api/orders/$id").body()).path("orderNumber").asString(""))
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM guest_orders", Int::class.java))
+        val another = mapper.readTree(call("/api/orders", cart.replace("quantity\":2", "quantity\":1")).body())
+        assertTrue(another.path("orderNumber").asString("") !in listOf("", number), "不同訂單須有不同編號")
+    }
     @Test fun `同鍵多連線重送只建立一筆且不同內容回衝突`() {
         val key = UUID.randomUUID()
         val pool = Executors.newFixedThreadPool(6)

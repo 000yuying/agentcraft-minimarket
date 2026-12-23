@@ -152,3 +152,30 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S025 購物車抽屜（2026-12-21）
 
 新增獨立抽屜 JS／CSS，首頁沿用既有購物車、報價及下單 API，加入固定標題／底部操作、手機全螢幕、空車、移除復原與動態觸發鈕焦點管理。4 項新增單元與既有 redesign 16 項、兩項規範檢查通過；瀏覽器因 listen EPERM 且沙箱外申請遭拒，未進入畫面驗證。跨頁尚未完整接入，待 MINI-S022 與全站範圍確認；免運／規格／加購／最近看過缺契約，停止相關部分並待本人決定。未提交、推送或發布，Portal 超出可寫範圍未同步。詳見 [交接紀錄](ai/MINI-S025.md)。
+
+## MINI-S028 訪客查單與進度後端（2026-12-22）
+
+新增 `POST /api/orders/lookup`（訂單編號＋手機末三碼）、V8 遷移（可讀訂單編號、手機末三碼欄位、狀態歷程）與雙層失敗限流，查無與不符回相同 404。`gradlew test build` 與臨時 PostgreSQL 上 `npm run test:orders` 通過。手機末三碼目前無寫入路徑、付款與物流資料不存在，列為待決定。待驗證與人工驗收，未 commit。詳見 [任務紀錄](ai/MINI-S028.md)。
+
+### MINI-S028 獨立審查修正（2026-12-23）
+
+建單與以識別碼查單的回應新增可讀訂單編號 `orderNumber`，重送回傳同一個；OpenAPI 同步。手機末三碼由誰寫入仍待本人決定，目前經正常下單的訂單用查單 API 都查不到。Gradle 77 項通過、0 略過。未提交，待人工驗收。詳見 [任務紀錄](ai/MINI-S028.md)。
+
+## MINI-S031 後台訂單管理 JSON API（2026-12-22）
+
+既有 HTML 後台（/admin 列表與表單推進狀態）保留不動，新增只限店長的 `GET /api/admin/orders`（狀態篩選、訂單編號搜尋、分頁、排序、各狀態數量）、`GET /api/admin/orders/{id}`（揀貨清單、下一狀態）與 `POST /api/admin/orders/{id}/status`（沿用 NEW→PREPARING→COMPLETED，只能前進一步，衝突回 409），並更新 OpenAPI。未登入回 401、店員回 403。沒有新增 Migration 或依賴。
+
+`server/gradlew -p server --offline test build --no-daemon`（Java 21）BUILD SUCCESSFUL，68 項，17 項因未設外部資料庫略過，新增 7 項通過；臨時 PostgreSQL 執行 `npm run test:orders` BUILD SUCCESSFUL，66 項，2 項（示範重置）略過；`node scripts/check-standard.mjs` 一致。出貨狀態、寄件代碼與物流商、通知顧客、出貨期限、店員是否可讀等產品規則待本人決定，未實作。待 Code Review 與人工驗收，未提交。詳見 [MINI-S031 紀錄](ai/MINI-S031.md)。
+
+## MINI-S033 後台商品上架與規格 API（2026-12-22）
+
+新增店長專用 /api/admin/products：商品列表與詳情、新增、整筆更新基本資料、設定庫存、整組設定規格（排序、取消、單一歸屬、不巢狀）；沿用 S021 的 SKU 與 product_variants，未新增 Migration，未改既有商品列表與網頁後台。另設 /api/admin 專用安全鏈：未登入 401、非店長或缺 CSRF 403，不修改 StoreSecurity 以避開未合併 PR 衝突。OpenAPI 與 PostgreSQL 整合測試同步新增。上架狀態、原價、照片上傳等設計稿欄位待本人決定。待 Code Review 與人工驗收，未提交。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 獨立審查修正（2026-12-23）
+
+商品照片路徑加上 64 字元上限（與資料庫欄位一致），新增與更新超過時回 400，不再變成 500；OpenAPI 同步。Gradle 68 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 示範模式並行讀取修正（2026-12-23）
+
+後台商品列表與單筆改成單次查詢，示範模式下讀取途中有人新增或移除規格 SKU 不再回 500。Gradle 70 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
+

@@ -6,7 +6,7 @@ try {target=new URL(process.env.MINI_DATABASE_URL || '');} catch {throw new Erro
 if(!['postgres:', 'postgresql:'].includes(target.protocol)||!['localhost','127.0.0.1'].includes(target.hostname)||!['/agentcraft_mini_s004_preview','/agentcraft_mini_s006_preview'].includes(target.pathname)||target.search||target.hash) throw new Error('只允許 MiniMarket 本機專用預覽資料庫');
 const products=JSON.parse(readFileSync(new URL('../server/src/main/resources/demo/catalog.json',import.meta.url),'utf8'));
 const literal=value=>"'"+String(value).replaceAll("'","''")+"'";
-const sql=['BEGIN;', 'DELETE FROM guest_order_lines;', 'DELETE FROM guest_orders;', 'DELETE FROM products;'];
+const sql=['BEGIN;', 'DELETE FROM guest_order_lines;', 'DELETE FROM order_status_events;', 'DELETE FROM guest_orders;', 'DELETE FROM order_number_counters;', 'DELETE FROM products;'];
 for(const p of products) sql.push(`INSERT INTO products(id,name,unit_price,stock,category,illustration) VALUES (${p.id},${literal(p.name)},${p.price},${p.stock},${literal(p.category)},${literal(p.illustration)});`);
 // 固定識別碼（由序號雜湊產生，前 8 碼各不相同，重跑結果一致）、每日分布及真實商品快照；歷史示範訂單不扣庫存。
 for(let n=0;n<40;n++) {

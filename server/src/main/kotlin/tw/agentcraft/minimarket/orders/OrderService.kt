@@ -13,7 +13,8 @@ class ProductMissing : RuntimeException("商品不存在")
 data class ProductVariant(val label: String, val product: CatalogProduct)
 data class ProductDetail(val product: CatalogProduct, val variants: List<ProductVariant>)
 data class CartRequest(val lines: List<CartLine>)
-data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant)
+/** orderNumber 為給人看的訂單編號（guest_orders.order_no），名稱與查單 API 一致；id 仍是查詢憑證。 */
+data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant, val orderNumber: String)
 
 @Service
 class OrderService(private val jdbc: JdbcTemplate) {
@@ -67,10 +68,11 @@ class OrderService(private val jdbc: JdbcTemplate) {
     }
 
     fun get(id: UUID): GuestOrder {
-        val header = jdbc.query("SELECT total,status,created_at FROM guest_orders WHERE id=?", { rs, _ -> Triple(rs.getBigDecimal("total"), rs.getString("status"), rs.getTimestamp("created_at").toInstant()) }, id).firstOrNull() ?: throw OrderMissing()
         val lines = jdbc.query("SELECT product_id,name,unit_price,quantity,subtotal FROM guest_order_lines WHERE order_id=? ORDER BY product_id", { rs, _ ->
             QuotedLine(rs.getLong("product_id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("quantity"), rs.getBigDecimal("subtotal"))
         }, id)
-        return GuestOrder(id, lines, header.first, header.second, header.third)
+        return jdbc.query("SELECT total,status,created_at,order_no FROM guest_orders WHERE id=?", { rs, _ ->
+            GuestOrder(id, lines, rs.getBigDecimal("total"), rs.getString("status"), rs.getTimestamp("created_at").toInstant(), rs.getString("order_no"))
+        }, id).firstOrNull() ?: throw OrderMissing()
     }
 }
