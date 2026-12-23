@@ -156,3 +156,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 ## MINI-S045 下單重複送出防止（2026-12-22）
 
 核對後端既有 Idempotency-Key＋advisory lock＋request_key UNIQUE 已能保證同識別只建一筆，未改主程式、無 migration。新增 7 項真實 HTTP／PostgreSQL 併發測試（20 連線同識別只建一筆且扣一次庫存等）並在 OpenAPI 補參數說明。與設計稿 MM-19 的「10 分鐘內同內容攔截」仍有落差，待決定項見 [任務紀錄](ai/MINI-S045.md)。待 Code Review；未 commit，Portal 未同步。
+
+## MINI-S045 審查修正（2026-12-23）
+
+「同識別不同內容」的併發測試改為逐一核對：勝出內容全部 201、另一內容全部 409。改壞實作可被測出（已還原）；`test bootJar` 68 項通過、0 略過。主程式未改。詳見 [任務紀錄](ai/MINI-S045.md)。

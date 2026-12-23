@@ -77,13 +77,19 @@ class IdempotencyIntegrationTests {
         val bodies = listOf(cart, """{"lines":[{"productId":92001,"quantity":2}]}""")
         val pool = Executors.newFixedThreadPool(8)
         try {
-            val results = pool.invokeAll((0 until 8).map { i -> Callable { post(bodies[i % 2], key) } }).map { it.get() }
-            val statuses = results.map { it.statusCode() }
-            assertTrue(statuses.all { it == 201 || it == 409 }, statuses.toString())
-            assertEquals(1, results.filter { it.statusCode() == 201 }.map { it.body() }.toSet().size)
+            val results = pool.invokeAll((0 until 8).map { i -> Callable { bodies[i % 2] to post(bodies[i % 2], key) } }).map { it.get() }
+            val statuses = results.map { it.second.statusCode() }
+            val winners = results.filter { it.second.statusCode() == 201 }.map { it.first }.toSet()
+            assertEquals(1, winners.size, "只能有一種內容成立：$statuses")
+            val winner = winners.single()
+            results.forEach { (body, response) ->
+                assertEquals(if (body == winner) 201 else 409, response.statusCode(), "送出 $body，勝出內容 $winner，全部狀態 $statuses")
+            }
+            assertEquals(1, results.filter { it.first == winner }.map { it.second.body() }.toSet().size)
             assertEquals(1, count("SELECT count(*) FROM guest_orders"))
             assertEquals(1, count("SELECT count(*) FROM guest_order_lines"))
             val bought = count("SELECT quantity FROM guest_order_lines")
+            assertEquals(if (winner == cart) 1 else 2, bought, "訂單數量必須來自勝出內容")
             assertEquals(50 - bought, stock())
         } finally { pool.shutdownNow() }
     }
