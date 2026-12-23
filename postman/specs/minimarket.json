@@ -387,6 +387,80 @@
           }
         }
       }
+    },
+    "/api/checkout/options": {
+      "get": {
+        "summary": "免註冊取得取貨方式、運費與免運門檻；店家未設定運費的方式不可選",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/checkout/quote": {
+      "post": {
+        "summary": "免註冊結帳試算：依取貨方式與優惠碼計算運費、折扣與總額；不建立訂單、不扣庫存、不收個資",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "購物車或欄位不合法、庫存不足、優惠碼無效或未達消費門檻",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "此取貨方式尚未開放",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "請求過於頻繁（與其他寫入請求共用每個 IP 每分鐘上限）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -654,6 +728,153 @@
           "count": {
             "type": "integer",
             "minimum": 1
+          }
+        }
+      },
+      "ShippingMethod": {
+        "type": "string",
+        "enum": [
+          "STORE_PICKUP",
+          "CONVENIENCE_STORE",
+          "HOME_DELIVERY"
+        ],
+        "description": "到店自取、超商取貨、宅配"
+      },
+      "ShippingOption": {
+        "type": "object",
+        "required": [
+          "method",
+          "available",
+          "fee"
+        ],
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "fee": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      },
+      "CheckoutOptions": {
+        "type": "object",
+        "required": [
+          "shippingMethods",
+          "freeShippingThreshold"
+        ],
+        "properties": {
+          "shippingMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingOption"
+            }
+          },
+          "freeShippingThreshold": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "折扣前商品小計達此金額免運；null 表示沒有免運"
+          }
+        }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "required": [
+          "lines",
+          "shippingMethod"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "productId",
+                "quantity"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "productId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "shippingMethod": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "couponCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "不分大小寫；省略、null 或空白表示不使用"
+          }
+        }
+      },
+      "CheckoutQuote": {
+        "type": "object",
+        "required": [
+          "lines",
+          "subtotal",
+          "shippingMethod",
+          "shippingFee",
+          "freeShippingApplied",
+          "couponCode",
+          "discount",
+          "total"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedLine"
+            }
+          },
+          "subtotal": {
+            "type": "number",
+            "minimum": 0
+          },
+          "shippingMethod": {
+            "$ref": "#/components/schemas/ShippingMethod"
+          },
+          "shippingFee": {
+            "type": "number",
+            "minimum": 0
+          },
+          "freeShippingApplied": {
+            "type": "boolean"
+          },
+          "couponCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0
           }
         }
       }

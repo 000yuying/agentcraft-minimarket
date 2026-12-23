@@ -169,3 +169,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 `GET /api/products` 新增選填的關鍵字、分類、價格範圍、現貨與價格排序參數（不帶參數行為不變），新增 `GET /api/categories`，同步 OpenAPI 與測試。`server/gradlew -p server --offline test build` 成功：48 項通過、17 項需外部資料庫的測試略過；兩項規範檢查通過。店長推薦、新上架、茶種子分類、到店自取等因缺資料與產品決定未實作。待 Code Review 與人工驗收，未提交；Portal 未同步。詳見 [MINI-S026](ai/MINI-S026.md)。
 
+## MINI-S023 後端：結帳試算（免註冊）（2026-12-21）
+
+新增 `GET /api/checkout/options` 與 `POST /api/checkout/quote`：取貨方式、運費、免運與固定金額優惠碼試算，不建立訂單、不收個資、無 Migration。運費、免運門檻與優惠碼預設不設定，目前只有到店自取可選。Gradle 建置 66 項（17 項需資料庫略過）通過；臨時 PostgreSQL 上 `npm run test:orders` 64 項全部通過。未提交、未人工驗收、未部署；待決定事項與限制見 [任務交接](ai/MINI-S023.md)。
+
