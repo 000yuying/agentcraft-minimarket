@@ -80,7 +80,7 @@ function renderProducts() {
 async function loadProducts() {
  $('catalog-message').textContent='';
  const timer = setTimeout(()=>{$('products').innerHTML=Array.from({length:8},()=>'<div class="skeleton" aria-hidden="true"></div>').join('');$('catalog-message').textContent='商品載入中…';for(const id of ['picks-products','staples-products'])$(id).innerHTML=Array.from({length:4},()=>'<div class="skeleton" aria-hidden="true"></div>').join('');},300);
- try {products=await api('/api/products'); clearTimeout(timer);$('catalog-message').textContent='';renderCurated();renderProducts();renderCart();}
+ try {products=await api('/api/products'); clearTimeout(timer);$('catalog-message').textContent='';renderCurated();renderProducts();renderCart();renderAbout();}
  catch(error) {clearTimeout(timer);$('picks').hidden=true;$('staples').hidden=true;$('products').innerHTML='';$('catalog-message').innerHTML=`<p class="danger">${escape(message(error))}</p><button id="retry-products" type="button" class="btn">重試</button>`;$('retry-products').onclick=loadProducts;}
 }
 function estimate() {return cart.reduce((sum,l)=>sum+(products.find(p=>p.id===l.productId)?.unitPrice||0)*l.quantity,0);}
@@ -129,7 +129,15 @@ $('undo-cart').onclick=()=>{
  cart=cart.filter(l=>l.productId!==removedLine.productId).concat({...removedLine,quantity:restoredQuantity});
  removedLine=null;$('cart-undo').hidden=true;renderCurated();requote();$('close-cart').focus();
 };
-const categoryHandler=e=>{const button=e.target.closest('[data-category]');if(button){e.preventDefault();category=button.dataset.category;renderProducts();$('catalog').scrollIntoView();}};
+const categoryHandler = e => {
+ const button = e.target.closest('[data-category]');
+ if (!button) return;
+ e.preventDefault();
+ category = button.dataset.category;
+ renderProducts();
+ showShop();
+ $('catalog').scrollIntoView();
+};
 $('categories').onclick=categoryHandler;$('header-categories').onclick=categoryHandler;
 $('search').oninput=renderProducts;
 $('search-form').onsubmit=e=>{e.preventDefault();renderProducts();$('list-title').scrollIntoView({block:'nearest'});};
@@ -137,7 +145,7 @@ const addHandler=e=>{const button=e.target.closest('[data-add]');if(button)chang
 $('products').onclick=addHandler;$('picks-products').onclick=addHandler;$('staples-products').onclick=addHandler;
 $('cart').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.change)changeCart(Number(button.dataset.change),Number(button.dataset.delta));if(button.dataset.remove)changeCart(Number(button.dataset.remove),0,true);};
 const cartDialog=$('cart-dialog');
-initCartDrawer({dialog:cartDialog, successDialog:$('success-dialog')});
+initCartDrawer({dialog:cartDialog, successDialog:$('success-dialog'), showShop});
 const states={NEW:['info','新訂單'],PREPARING:['warning','備貨中'],COMPLETED:['success','已完成']};
 function orderProgress(status) {
  const step={NEW:0,PREPARING:1,COMPLETED:2}[status];
@@ -159,12 +167,57 @@ $('checkout').onclick=async()=>{
  catch(error){$('quote-message').textContent=`${message(error)} 購物車已保留，可重試建立訂單。`;}
  finally{busy=false;renderCart();renderProducts();renderCurated();}
 };
-$('close-success').onclick=()=>$('success-dialog').close();
-$('success-dialog').addEventListener('close',()=>$('search').focus());
+$('close-success').onclick=()=>$('success-dialog').close('browse');
+$('success-dialog').addEventListener('close',()=>{
+ const browse=$('success-dialog').returnValue==='browse';$('success-dialog').returnValue='';
+ if($('about-page').hidden)$('search').focus();
+ else if(browse){showShop();focusProducts();}
+ else $('open-cart').focus();
+});
 $('order-id').value=storage.get('mini-last-order')||'';
 $('lookup-form').onsubmit=async e=>{e.preventDefault();const id=$('order-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){$('lookup-message').textContent='識別碼格式不正確，請貼上完整的訂單識別碼。';return;}$('lookup-message').textContent='查詢中…';$('lookup-result').innerHTML='';try{const order=await api(`/api/orders/${id}`);renderOrder($('lookup-result'),order);$('lookup-message').textContent='已找到訂單';}catch(error){$('lookup-message').textContent=message(error);}};
 renderCart();
 loadProducts().then(()=>{if(cart.length)requote();});
+
+// 關於頁上的購物動線共用：商品區在隱藏中，要先切回購物頁才能捲動與移動焦點。
+function showShop() {
+ if($('about-page').hidden)return false;
+ location.hash='catalog';showStorePage();return true;
+}
+function focusProducts(target=$('picks').hidden?$('list-title'):$('picks-title')) {
+ target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+}
+document.querySelector('[data-back-shop]').onclick=e=>{e.preventDefault();showShop();focusProducts($('list-title'));};
+
+// 關於頁只顯示有資料來源的內容：商品數與商品照片都來自 /api/products，沒有資料就整塊隱藏。
+function renderAbout() {
+ $('about-stats').hidden=!products.length;
+ $('about-count').textContent=products.length;
+ const photos=['/products/oolong.webp','/products/ethiopia-beans.webp'].map(path=>products.find(p=>p.illustration===path)).filter(Boolean);
+ $('about-photos').hidden=!photos.length;
+ $('about-photos').innerHTML=photos.map(p=>`<div class="about-photo">${image(p)}</div>`).join('');
+ guardImages($('about-photos'));
+}
+
+// 使用首頁片段路由，沿用公開靜態資源與購物車，不增加伺服器路由。
+function showStorePage() {
+ const about = ['#about', '#about-title'].includes(location.hash);
+ $('storefront').hidden = about;
+ $('about-page').hidden = !about;
+ document.querySelector('.announcement').hidden = about;
+ document.querySelector('.footer-grid').hidden = about;
+ const skip = document.querySelector('.skip-link');
+ skip.href = about ? '#about-title' : '#picks';
+ skip.textContent = about ? '跳到關於店家' : '跳到商品';
+ document.querySelectorAll('[data-about-link]').forEach(link => {
+  if (about) link.setAttribute('aria-current', 'page');
+  else link.removeAttribute('aria-current');
+ });
+ document.title = about ? '關於店家與門市資訊｜MiniMarket' : 'MiniMarket｜巷口的茶與日常雜貨';
+ if (about) $('about-title').focus();
+}
+window.addEventListener('hashchange', showStorePage);
+showStorePage();
 
 function focusLookup() {
  if(location.hash==='#lookup'){$('lookup').scrollIntoView();$('order-id').focus({preventScroll:true});}
