@@ -64,6 +64,27 @@ class DemoResetIntegrationTests {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized)
         assertTrue(session!!.isInvalid)
     }
+    @Test fun `重置清除訂單狀態歷程與流水號 範例訂單從一號重新編`() {
+        fun count(table: String) = jdbc.queryForObject("SELECT count(*) FROM $table", Int::class.java)!!
+        // 每天的編號都必須是 1 到當日筆數；不比對日期，避免測試跨日失敗。
+        fun assertNumbering() {
+            assertEquals(DEMO_ORDERS, count("guest_orders"))
+            assertEquals(DEMO_ORDERS, count("order_status_events"))
+            assertEquals(DEMO_ORDERS, jdbc.queryForObject("SELECT sum(last) FROM order_number_counters", Int::class.java))
+            jdbc.queryForList("SELECT order_no FROM guest_orders", String::class.java).map { it!! }.groupBy { it.substringBeforeLast('-') }.forEach { (day, numbers) ->
+                assertEquals((1..numbers.size).toList(), numbers.map { it.substringAfterLast('-').toInt() }.sorted(), day)
+            }
+        }
+        reset.reset()
+        repeat(2) {
+            val order = orders.create(UUID.randomUUID(), CartRequest(listOf(CartLine(demoCatalog().first().id, 1))))
+            jdbc.update("UPDATE guest_orders SET status='PREPARING' WHERE id=?", order.id)
+            assertEquals(DEMO_ORDERS + 2, count("order_status_events"))
+            assertEquals(DEMO_ORDERS + 1, jdbc.queryForObject("SELECT sum(last) FROM order_number_counters", Int::class.java))
+            reset.reset()
+            assertNumbering()
+        }
+    }
     @Test fun `進行中的下單交易先提交 重置等待後清除訂單且庫存一致`() {
         val first = demoCatalog().first()
         reset.reset()

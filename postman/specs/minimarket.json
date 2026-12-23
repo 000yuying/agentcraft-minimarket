@@ -282,6 +282,50 @@
           }
         }
       }
+    },
+    "/api/orders/lookup": {
+      "post": {
+        "summary": "訪客以訂單編號加手機末三碼查詢訂單狀態與進度；查無與末三碼不符回相同 404，失敗過多回 429",
+        "description": "POST 避免個資進入網址與日誌；回應 Cache-Control: no-store，不含手機、姓名或地址。同 IP 每 15 分鐘失敗 10 次、同一訂單編號每 15 分鐘失敗 5 次後回 429（設定值可調）。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLookupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "訂單編號或末三碼格式不正確"
+          },
+          "404": {
+            "description": "查無符合的訂單（編號不存在、末三碼不符或訂單未登記手機皆同）"
+          },
+          "429": {
+            "description": "查詢失敗次數過多",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -413,7 +457,8 @@
             "required": [
               "id",
               "status",
-              "createdAt"
+              "createdAt",
+              "orderNumber"
             ],
             "properties": {
               "id": {
@@ -431,6 +476,14 @@
               "createdAt": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "orderNumber": {
+                "type": "string",
+                "pattern": "^MM-[0-9]{8}-[0-9]{3,}$",
+                "description": "給人看的訂單編號，建單後固定不變，同一 Idempotency-Key 重送回傳同一個。GET /api/orders/{id} 仍只接受 id。",
+                "examples": [
+                  "MM-20261213-018"
+                ]
               }
             }
           }
@@ -462,6 +515,97 @@
                 },
                 "product": {
                   "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      },
+      "OrderLookupRequest": {
+        "type": "object",
+        "required": [
+          "orderNumber",
+          "phoneLast3"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "orderNumber": {
+            "type": "string",
+            "pattern": "^MM-[0-9]{8}-[0-9]{3,}$",
+            "example": "MM-20261213-018"
+          },
+          "phoneLast3": {
+            "type": "string",
+            "pattern": "^[0-9]{3}$"
+          }
+        }
+      },
+      "OrderLookup": {
+        "type": "object",
+        "required": [
+          "orderNumber",
+          "status",
+          "createdAt",
+          "lines",
+          "total",
+          "steps"
+        ],
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "PREPARING",
+              "COMPLETED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotedLine"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "steps": {
+            "type": "array",
+            "description": "依序為 NEW、PREPARING、COMPLETED；at 為首次進入該狀態的時間，歷史訂單可能為 null",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "reached",
+                "current"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "NEW",
+                    "PREPARING",
+                    "COMPLETED"
+                  ]
+                },
+                "reached": {
+                  "type": "boolean"
+                },
+                "current": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
                 }
               }
             }

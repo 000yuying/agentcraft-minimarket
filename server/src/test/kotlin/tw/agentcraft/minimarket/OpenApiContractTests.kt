@@ -27,6 +27,7 @@ class OpenApiContractTests {
     @Autowired private lateinit var mvc: org.springframework.test.web.servlet.MockMvc
 
     @MockitoBean private lateinit var orders: OrderService
+    @MockitoBean private lateinit var lookups: tw.agentcraft.minimarket.orders.OrderLookupService
     @MockitoBean private lateinit var jdbc: JdbcTemplate
 
     private val operations = setOf("get", "put", "post", "delete", "patch", "head", "options", "trace")
@@ -87,7 +88,7 @@ class OpenApiContractTests {
         val key = java.util.UUID.randomUUID()
         val time = java.time.Instant.parse("2026-12-07T01:02:03Z")
         val request = tw.agentcraft.minimarket.orders.CartRequest(listOf(tw.agentcraft.minimarket.cart.domain.CartLine(60001, 1)))
-        val order = tw.agentcraft.minimarket.orders.GuestOrder(id, listOf(tw.agentcraft.minimarket.cart.domain.QuotedLine(60001, "烏龍茶包", java.math.BigDecimal("120"), 1, java.math.BigDecimal("120"))), java.math.BigDecimal("120"), "NEW", time)
+        val order = tw.agentcraft.minimarket.orders.GuestOrder(id, listOf(tw.agentcraft.minimarket.cart.domain.QuotedLine(60001, "烏龍茶包", java.math.BigDecimal("120"), 1, java.math.BigDecimal("120"))), java.math.BigDecimal("120"), "NEW", time, "MM-20261207-001")
         org.mockito.Mockito.`when`(orders.create(key, request)).thenReturn(order)
         org.mockito.Mockito.`when`(orders.get(id)).thenReturn(order)
         val created = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/orders")
@@ -100,6 +101,7 @@ class OpenApiContractTests {
         for (body in listOf(created.contentAsString, found.contentAsString)) {
             val json = mapper.readTree(body)
             kotlin.test.assertEquals("NEW", json.path("status").asString())
+            kotlin.test.assertEquals("MM-20261207-001", json.path("orderNumber").asString())
             kotlin.test.assertEquals(time, java.time.Instant.parse(json.path("createdAt").asString()))
         }
     }
