@@ -124,4 +124,41 @@ class OpenApiContractTests {
         }
     }
 
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品搜尋參數綁定與分類摘要`() {
+        val mapper = JsonMapper.builder().build()
+        val product = tw.agentcraft.minimarket.cart.domain.CatalogProduct(60001, "合成測試商品", java.math.BigDecimal("120"), 1, "茶葉")
+        val filter = tw.agentcraft.minimarket.catalog.domain.CatalogFilter("烏龍", listOf("茶葉", "咖啡"),
+            java.math.BigDecimal("100"), java.math.BigDecimal("500"), true, tw.agentcraft.minimarket.catalog.domain.CatalogSort.PRICE_DESC)
+        org.mockito.Mockito.`when`(orders.search(filter)).thenReturn(listOf(product))
+        org.mockito.Mockito.`when`(orders.categories()).thenReturn(listOf(tw.agentcraft.minimarket.orders.CategorySummary("茶葉", 4)))
+        val found = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")
+            .param("q", " 烏龍 ").param("category", "茶葉", "咖啡").param("minPrice", "100").param("maxPrice", "500")
+            .param("inStock", "true").param("sort", "price_desc")).andReturn().response
+        kotlin.test.assertEquals(200, found.status)
+        kotlin.test.assertEquals(60001L, mapper.readTree(found.contentAsString).get(0).path("id").asLong())
+        val categories = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/categories")).andReturn().response
+        kotlin.test.assertEquals(200, categories.status)
+        val category = mapper.readTree(categories.contentAsString).get(0)
+        kotlin.test.assertEquals("茶葉", category.path("name").asString())
+        kotlin.test.assertEquals(4, category.path("count").asInt())
+    }
+
+    @Test
+    @org.springframework.security.test.context.support.WithMockUser
+    fun `商品搜尋非法參數回 400`() {
+        val invalid = listOf(
+            "minPrice" to "abc", "minPrice" to "-1", "maxPrice" to "1.001", "maxPrice" to "1e30",
+            "inStock" to "maybe", "sort" to "recommended", "sort" to "new",
+            "q" to "茶".repeat(161), "q" to "茶\u0000葉", "category" to "茶\u0000葉"
+        )
+        for ((name, value) in invalid) {
+            val status = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products").param(name, value)).andReturn().response.status
+            kotlin.test.assertEquals(400, status, "$name=$value")
+        }
+        kotlin.test.assertEquals(400, mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/products")
+            .param("minPrice", "500").param("maxPrice", "200")).andReturn().response.status)
+        org.mockito.Mockito.verify(orders, org.mockito.Mockito.never()).products()
+    }
 }

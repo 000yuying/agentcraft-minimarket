@@ -33,7 +33,7 @@ class StoreSecurity(
         http.authorizeHttpRequests {
             it.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/*").permitAll()
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/index.html", "/store.js", "/cart-drawer.js", "/cart-drawer.css", "/theme.js", "/favicon.svg", "/brand/**", "/fonts/**", "/icons/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
+                .requestMatchers("/", "/index.html", "/store.js", "/cart-drawer.js", "/cart-drawer.css", "/theme.js", "/favicon.svg", "/brand/**", "/fonts/**", "/icons/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/categories", "/api/cart/quote", "/api/orders", "/api/orders/*").permitAll()
                 .requestMatchers("/admin/stock", "/admin/orders/*/status").hasRole("MANAGER").anyRequest().authenticated()
         }
         http.formLogin {

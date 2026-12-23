@@ -165,3 +165,7 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 先以 PostgreSQL 多執行緒測試核對既有下單：依商品識別排序鎖列、條件扣庫存與整單回滾已能防止超賣與死結（20 執行緒搶 5 件恰成立 5 筆）；落差是 409 未列出不足品項。補上 `code: INSUFFICIENT_STOCK` 與 `shortages`（商品、要求數量、目前庫存），保留 `error` 欄位相容；OpenAPI 只追加 schema。未新增 migration。`npm run test:orders` 65 項 0 失敗、`gradlew test build` 通過、規範檢查一致。整單拒絕或部分成立、是否預扣保留庫存、報價 API 400／409 不一致列為待決定。待 Code Review 與人工驗收，未提交；Portal 全域進度未同步。詳見 [MINI-S041 紀錄](ai/MINI-S041.md)。
 
+## MINI-S026 分類列表、篩選與搜尋 API（2026-12-21）
+
+`GET /api/products` 新增選填的關鍵字、分類、價格範圍、現貨與價格排序參數（不帶參數行為不變），新增 `GET /api/categories`，同步 OpenAPI 與測試。`server/gradlew -p server --offline test build` 成功：48 項通過、17 項需外部資料庫的測試略過；兩項規範檢查通過。店長推薦、新上架、茶種子分類、到店自取等因缺資料與產品決定未實作。待 Code Review 與人工驗收，未提交；Portal 未同步。詳見 [MINI-S026](ai/MINI-S026.md)。
+

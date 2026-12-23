@@ -12,7 +12,7 @@
   "paths": {
     "/api/products": {
       "get": {
-        "summary": "取得後端商品、單價及可售庫存",
+        "summary": "取得、搜尋、篩選與排序後端商品、單價及可售庫存",
         "responses": {
           "200": {
             "description": "成功",
@@ -28,12 +28,81 @@
             }
           },
           "400": {
-            "description": "非法輸入"
-          },
-          "409": {
-            "description": "庫存不足或重送內容衝突"
+            "description": "非法輸入（參數型別錯誤、價格範圍錯誤、關鍵字過長、控制字元或不支援的排序）"
           }
-        }
+        },
+        "description": "所有參數皆可省略；不帶參數時依 id 回傳全部商品。不同條件取交集，多個分類取聯集；沒有符合者回 200 與空陣列，回傳筆數即結果總數（不分頁）。",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "商品名稱關鍵字（部分相符、不分英文大小寫）；前後空白忽略，空白視為未指定。不得含控制字元。",
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "分類名稱（完全相符），重複參數可多選；只有一個參數值時，半形逗號視為分隔多個分類。未知分類不回錯誤。",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "required": false,
+            "description": "最低單價（含）。不得高於 maxPrice。",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "multipleOf": 0.01
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "required": false,
+            "description": "最高單價（含）。",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "multipleOf": 0.01
+            }
+          },
+          {
+            "name": "inStock",
+            "in": "query",
+            "required": false,
+            "description": "true 時只回有現貨（stock > 0）的商品。",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "價格排序，同價依 id；省略時依 id。",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "price_asc",
+                "price_desc"
+              ]
+            }
+          }
+        ]
       }
     },
     "/api/cart/quote": {
@@ -297,6 +366,27 @@
           }
         }
       }
+    },
+    "/api/categories": {
+      "get": {
+        "summary": "取得商品分類與各分類商品數",
+        "description": "只列出有商品的分類，依各分類最早建立的商品排列；數量包含售完商品，不受搜尋與篩選條件影響。",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -550,6 +640,22 @@
           }
         },
         "description": "MINI-S041：庫存不足時 code 為 INSUFFICIENT_STOCK 並附 shortages；同一 Idempotency-Key 內容不同時只有 error。庫存檢查在交易內鎖定商品列後進行，整張購物車不成立、不扣任何庫存。"
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
       }
     }
   }

@@ -4,6 +4,8 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import tw.agentcraft.minimarket.cart.domain.*
+import tw.agentcraft.minimarket.catalog.domain.CatalogFilter
+import tw.agentcraft.minimarket.catalog.domain.CatalogSort
 import java.util.UUID
 import java.math.BigDecimal
 
@@ -15,6 +17,7 @@ data class StockShortage(val productId: Long, val name: String, val requested: I
 class StockShortageConflict(val shortages: List<StockShortage>) : OrderConflict("有 ${shortages.size} 樣商品庫存不足，請調整數量後再送出")
 data class ProductVariant(val label: String, val product: CatalogProduct)
 data class ProductDetail(val product: CatalogProduct, val variants: List<ProductVariant>)
+data class CategorySummary(val name: String, val count: Int)
 data class CartRequest(val lines: List<CartLine>)
 data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant)
 
@@ -37,6 +40,30 @@ class OrderService(private val jdbc: JdbcTemplate) {
     }
     fun products(): List<CatalogProduct> = jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products ORDER BY id") { rs, _ ->
         CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
+    }
+    fun search(filter: CatalogFilter): List<CatalogProduct> {
+        val conditions = mutableListOf<String>()
+        val arguments = mutableListOf<Any>()
+        fun where(condition: String, vararg values: Any) { conditions.add(condition); arguments.addAll(values) }
+        // 以 strpos 比對，使用者輸入的 % 與 _ 不會被當成萬用字元。
+        filter.keyword?.let { where("strpos(lower(name), lower(?)) > 0", it) }
+        if (filter.categories.isNotEmpty()) where("category IN (${filter.categories.joinToString(",") { "?" }})", *filter.categories.toTypedArray())
+        filter.minPrice?.let { where("unit_price >= ?", it) }
+        filter.maxPrice?.let { where("unit_price <= ?", it) }
+        if (filter.inStock) where("stock > 0")
+        val order = when (filter.sort) {
+            CatalogSort.PRICE_ASC -> "unit_price ASC, id"
+            CatalogSort.PRICE_DESC -> "unit_price DESC, id"
+            null -> "id"
+        }
+        val clause = if (conditions.isEmpty()) "" else " WHERE ${conditions.joinToString(" AND ")}"
+        return jdbc.query("SELECT id,name,unit_price,stock,category,illustration FROM products$clause ORDER BY $order", { rs, _ ->
+            CatalogProduct(rs.getLong("id"), rs.getString("name"), rs.getBigDecimal("unit_price"), rs.getInt("stock"), rs.getString("category"), rs.getString("illustration"))
+        }, *arguments.toTypedArray())
+    }
+    /** 分類依其最早建立的商品排列；數量包含售完商品，不受目前篩選條件影響。 */
+    fun categories(): List<CategorySummary> = jdbc.query("SELECT category,count(*) AS total FROM products GROUP BY category ORDER BY min(id)") { rs, _ ->
+        CategorySummary(rs.getString("category"), rs.getInt("total"))
     }
     fun quote(request: CartRequest): CartQuote = quoteCart(request.lines, products())
 
