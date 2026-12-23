@@ -6,8 +6,8 @@
 
 設計稿 MM-06：訪客以「訂單編號＋手機末三碼」查詢，取得狀態與進度。新增 `POST /api/orders/lookup`（OpenAPI 已同步）。
 
-- 訂單編號：新增 `guest_orders.order_no`（`MM-YYYYMMDD-NNN`，台北時區當日流水號），由資料庫觸發器在新增訂單時產生，不改 `OrderService.create`；既有訂單依日期補號。
-- 手機末三碼：新增可為空的 `guest_orders.phone_last3`。目前沒有任何寫入路徑（見待決定 1）。
+- 訂單編號：新增 `guest_orders.order_no`（`MM-YYYYMMDD-NNN`，台北時區當日流水號），由資料庫觸發器在新增訂單時產生，不改 `OrderService.create` 的寫入；既有訂單依日期補號。
+- 手機末三碼：新增可為空的 `guest_orders.phone_last3`。目前沒有任何寫入路徑（見待決定 1），所以**經由正常下單建立的訂單，目前用查單 API 一律查不到（404）**；測試是以 SQL 補假資料驗證查單。
 - 進度：新增 `order_status_events`，狀態變更（含後台改狀態）由觸發器記錄；回應 `steps` 為 NEW、PREPARING、COMPLETED 三步，含是否到達、是否為目前、首次到達時間。
 - 回應不含手機、姓名、地址與內部 UUID，`Cache-Control: no-store`。
 - 用 POST 避免個資進入網址與存取日誌；`StoreSecurity.kt` 僅在 CSRF 例外清單加上 `/api/orders/lookup`（與既有匿名下單相同做法）。
@@ -38,6 +38,12 @@
 - 臨時 PostgreSQL 容器（隨機埠、隨機密碼、資料庫 agentcraft_mini_s004_test）上 `npm run test:orders`：BUILD SUCCESSFUL，含新增 OrderLookupTests 4 項、OrderLookupIntegrationTests 9 項、OrderLookupIpThrottleTests 1 項，0 失敗；既有測試全數通過。已移除自己的容器。
 - `node scripts/check-standard.mjs`：一致；`git diff --check`：無問題。
 - 未執行：瀏覽器與前端（不在範圍）、Flyway 在已有大量資料庫的遷移效能。
+
+## 獨立審查修正：建單回應提供訂單編號（2026-12-23）
+
+`POST /api/orders` 與 `GET /api/orders/{id}` 的回應新增 `orderNumber`（資料庫欄位 `order_no`，名稱沿用查單 API 既有的 `orderNumber`），同一識別重送回傳同一個編號；OpenAPI 的 `Order` 同步。新增「HTTP 建單 → 取得編號 → 重送與查詢相同」測試，修正前失敗。沒有新增電話欄位或寫入規則，正常訂單仍查不到，等待決定 1。首頁仍顯示原本的訂單識別碼，本次不改畫面。
+
+`./server/gradlew -p server --offline --no-daemon test bootJar`（Java 21、PostgreSQL 18.3 專用容器）：77 項，0 失敗、0 略過。
 
 ## 異動檔案
 

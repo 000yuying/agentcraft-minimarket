@@ -457,7 +457,8 @@
             "required": [
               "id",
               "status",
-              "createdAt"
+              "createdAt",
+              "orderNumber"
             ],
             "properties": {
               "id": {
@@ -475,6 +476,14 @@
               "createdAt": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "orderNumber": {
+                "type": "string",
+                "pattern": "^MM-[0-9]{8}-[0-9]{3,}$",
+                "description": "給人看的訂單編號，建單後固定不變，同一 Idempotency-Key 重送回傳同一個。GET /api/orders/{id} 仍只接受 id。",
+                "examples": [
+                  "MM-20261213-018"
+                ]
               }
             }
           }
