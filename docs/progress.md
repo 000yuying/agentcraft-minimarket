@@ -167,3 +167,15 @@ redesign 16、theme 5、config 3、其他前端 6 項與兩項規範檢查通過
 
 `server/gradlew -p server --offline test build --no-daemon`（Java 21）BUILD SUCCESSFUL，68 項，17 項因未設外部資料庫略過，新增 7 項通過；臨時 PostgreSQL 執行 `npm run test:orders` BUILD SUCCESSFUL，66 項，2 項（示範重置）略過；`node scripts/check-standard.mjs` 一致。出貨狀態、寄件代碼與物流商、通知顧客、出貨期限、店員是否可讀等產品規則待本人決定，未實作。待 Code Review 與人工驗收，未提交。詳見 [MINI-S031 紀錄](ai/MINI-S031.md)。
 
+## MINI-S033 後台商品上架與規格 API（2026-12-22）
+
+新增店長專用 /api/admin/products：商品列表與詳情、新增、整筆更新基本資料、設定庫存、整組設定規格（排序、取消、單一歸屬、不巢狀）；沿用 S021 的 SKU 與 product_variants，未新增 Migration，未改既有商品列表與網頁後台。另設 /api/admin 專用安全鏈：未登入 401、非店長或缺 CSRF 403，不修改 StoreSecurity 以避開未合併 PR 衝突。OpenAPI 與 PostgreSQL 整合測試同步新增。上架狀態、原價、照片上傳等設計稿欄位待本人決定。待 Code Review 與人工驗收，未提交。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 獨立審查修正（2026-12-23）
+
+商品照片路徑加上 64 字元上限（與資料庫欄位一致），新增與更新超過時回 400，不再變成 500；OpenAPI 同步。Gradle 68 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
+### MINI-S033 示範模式並行讀取修正（2026-12-23）
+
+後台商品列表與單筆改成單次查詢，示範模式下讀取途中有人新增或移除規格 SKU 不再回 500。Gradle 70 項通過、0 略過。未提交，待人工驗收。詳見 [S033 紀錄](ai/MINI-S033.md)。
+
