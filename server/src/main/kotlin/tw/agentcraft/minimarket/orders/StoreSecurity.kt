@@ -29,7 +29,7 @@ class StoreSecurity(
     @Bean fun security(http: HttpSecurity): SecurityFilterChain {
         val throttle = LoginThrottle()
         val sessions = tw.agentcraft.minimarket.demo.DemoSessions(settings, jdbc, org.springframework.transaction.support.TransactionTemplate(transactionManager))
-        http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders", "/api/checkout/quote") }
+        http.csrf { it.ignoringRequestMatchers("/api/cart/quote", "/api/orders", "/api/checkout/quote", "/api/orders/lookup") }
         http.authorizeHttpRequests {
             it.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/*").permitAll()
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
@@ -47,6 +47,8 @@ class StoreSecurity(
             it.authenticationEntryPoint { request, response, exception ->
                 val path = request.servletPath
                 when {
+                    // MINI-S031：後台 JSON API 未登入回 401，與已登入但權限不足的 403 區分。
+                    request.requestURI.removePrefix(request.contextPath).startsWith("/api/admin/") -> response.sendError(401)
                     path.startsWith("/api/") -> apiEntryPoint.commence(request, response, exception)
                     path == "/admin" || path.startsWith("/admin/") -> loginEntryPoint.commence(request, response, exception)
                     else -> response.sendError(404)
