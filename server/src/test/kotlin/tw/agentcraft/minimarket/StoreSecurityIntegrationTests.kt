@@ -74,4 +74,23 @@ class StoreSecurityIntegrationTests {
         }
         assertEquals(200, call("/").statusCode())
     }
+
+    @Test fun `離線提示的靜態檔匿名可讀且未放寬後台與私人 API`() {
+        for (path in listOf("/states.js", "/states.css", "/admin-states.js")) {
+            assertEquals(200, call(path).statusCode(), path)
+        }
+        // 公開的腳本只有畫面行為，不發請求也不含資料。
+        val script = call("/admin-states.js").body()
+        assertFalse(script.contains("fetch(") || script.contains("/api/"))
+        assertTrue(call("/login").body().contains("src=/admin-states.js"))
+        for (path in listOf("/admin", "/admin/products", "/admin/orders", "/admin/admin-states.js")) {
+            assertLoginRedirect(call(path))
+        }
+        assertEquals(403, call("/api/private-probe").statusCode())
+        // 只放行這幾個完整路徑，相近名稱仍不公開。
+        for (path in listOf("/admin-states.js.map", "/admin-other.js")) {
+            assertEquals(404, call(path).statusCode(), path)
+        }
+        assertEquals(403, call("/admin-states.js", "x=1").statusCode())
+    }
 }
