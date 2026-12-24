@@ -1,5 +1,6 @@
 import {emptyState, skeletonCards, watchConnection} from './states.js';
 import {icon} from './icons/icon.js';
+import {PRICES, SORTS, noFilters, readFilters, writeFilters, filterProducts, activeFilters} from './catalog-filter.js';
 'use strict';
 const $ = id => document.getElementById(id);
 const money = value => `$${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
@@ -9,7 +10,9 @@ import {initCartDrawer} from './cart-drawer.js';
 const LOW_STOCK = 5;
 let loadRevision=0, loadState='loading', connection;
 const OFFLINE_CART='目前沒有網路，商品都還在；連線後會重新計算。';
-let products = [], category = '全部', cart = [], quote = null, quotedCart = null, revision = 0, busy = false, removedLine = null;
+const opened = readFilters(location.search);
+let filters = opened.filters, category = opened.category;
+let products = [], cart = [], quote = null, quotedCart = null, revision = 0, busy = false, removedLine = null;
 // 已送出但還不知道結果的訂單 {key,lines,sentAt}；確認前不報價、不改購物車，也不產生新識別。
 let pending = null;
 const validLine = l => Number.isSafeInteger(l?.productId) && l.productId>0 && Number.isSafeInteger(l.quantity) && l.quantity>0;
@@ -56,6 +59,7 @@ function guardImages(root) {
  });
 }
 const query = () => $('search').value.trim().toLocaleLowerCase();
+const selection = (chosen=filters) => ({category, q:$('search').value, filters:chosen});
 
 function renderCategories() {
  const names = [...new Set(products.map(p=>p.category))];
@@ -97,7 +101,10 @@ function renderProducts() {
  if(products.length||loadState==='ready')renderCategories();
  else if(loadState==='error'){$('header-categories').innerHTML='';$('categories').innerHTML='';}
  const q = query();
- const shown = products.filter(p=>(category==='全部'||p.category===category)&&p.name.toLocaleLowerCase().includes(q));
+ // 網址裡的分類可能已經沒有商品，讀到商品後才能判斷。
+ if(loadState==='ready'&&category!=='全部'&&!products.some(p=>p.category===category)){category='全部';renderCategories();}
+ const shown = filterProducts(products,selection());
+ renderFilters();
  $('list-title').textContent = q ? `「${$('search').value.trim()}」的搜尋結果` : category==='全部' ? '全部商品' : category;
  // 只有成功讀到商品後，才能說「店裡沒有」或「0 項」。
  const unknown = !shown.length && loadState!=='ready';
@@ -109,9 +116,59 @@ function renderProducts() {
  }
  $('products').innerHTML = shown.map(card).join('') || (!products.length
   ? emptyState('商品準備中','店長正在整理架上的商品，晚點再回來看看。','package')
+  : filters.price||filters.stock ? emptyState('沒有符合條件的商品','放寬價格或庫存條件，再看看其他商品。','search','<button type="button" class="btn" data-clear-filters>清除條件</button>')
   : emptyState(q?`店裡還沒有「${escape($('search').value.trim())}」`:'這個分類目前沒有商品','換個說法試試，或看看全部商品。','search','<button type="button" class="btn" data-reset-search>查看全部商品</button>'));
  guardImages($('products'));
 }
+// 電腦版在列表左側、選了立即套用；窄畫面收進面板，按「看 N 樣商品」才套用。
+const filterDialog=$('filter-dialog'), wideCatalog=matchMedia('(min-width:1024px)');
+let draft=null;
+$('sort').innerHTML=SORTS.map(item=>`<option value="${item.key}">${item.label}</option>`).join('');
+$('price-options').innerHTML=PRICES.map(item=>`<label><input type="radio" name="price" value="${item.key}"><span>${item.label}</span></label>`).join('');
+$('search').value=opened.q;
+function showFields(chosen) {
+ document.querySelectorAll('#price-options input').forEach(input=>{input.checked=input.value===chosen.price;});
+ $('in-stock').checked=chosen.stock;
+}
+function renderFilters() {
+ if(!draft)showFields(filters);
+ else $('apply-filters').textContent=`看 ${filterProducts(products,selection(draft)).length} 樣商品`;
+ $('sort').value=filters.sort;
+ const active=activeFilters(selection()), inPanel=active.filter(item=>item.key!=='q').length;
+ $('filter-count').textContent=inPanel?`・${inPanel}`:'';
+ $('active-filters').hidden=!active.length;
+ $('active-filters').innerHTML=active.map(item=>`<button type="button" data-remove-filter="${item.key}" aria-label="移除條件：${escape(item.label)}">${escape(item.label)}${icon('x')}</button>`).join('')+(active.length?'<button type="button" class="link-button" data-clear-filters>清除條件</button>':'');
+ if(loadState==='ready')try{history.replaceState(history.state,'',`${location.pathname}${writeFilters(location.search,selection())}${location.hash}`);}catch{/* 網址只是方便分享，更新失敗不影響列表 */}
+}
+function placeFields() {
+ if(wideCatalog.matches&&filterDialog.open)filterDialog.close();
+ (wideCatalog.matches?$('filter-side'):$('filter-slot')).append($('filter-fields'));
+}
+wideCatalog.addEventListener('change',placeFields);placeFields();
+$('filter-fields').onchange=()=>{
+ const chosen={...(draft||filters),price:document.querySelector('#price-options input:checked')?.value||'',stock:$('in-stock').checked};
+ if(draft)draft=chosen;else filters=chosen;
+ draft?renderFilters():renderProducts();
+};
+$('sort').onchange=()=>{filters={...filters,sort:$('sort').value};renderProducts();};
+$('open-filters').onclick=()=>{draft={...filters};showFields(draft);renderFilters();filterDialog.showModal();};
+$('close-filters').onclick=()=>filterDialog.close();
+filterDialog.onclick=event=>{if(event.target===filterDialog)filterDialog.close();};
+filterDialog.addEventListener('close',()=>{draft=null;renderFilters();});
+$('clear-draft').onclick=()=>{draft={...noFilters(),sort:draft.sort};showFields(draft);renderFilters();};
+$('apply-filters').onclick=()=>{filters=draft;filterDialog.close();renderProducts();};
+function removeFilter(key) {
+ if(!key||key==='q')$('search').value='';
+ filters=key?{...filters,...(key==='price'?{price:''}:key==='stock'?{stock:false}:{})}:{...noFilters(),sort:filters.sort};
+ renderProducts();
+ // 移除後原按鈕已消失，把焦點留在條件列；沒有條件時移到標題。
+ const next=$('active-filters').querySelector('button');
+ if(next)next.focus({preventScroll:true});else{$('list-title').tabIndex=-1;$('list-title').focus({preventScroll:true});}
+}
+$('catalog').addEventListener('click',event=>{
+ const button=event.target.closest('[data-remove-filter],[data-clear-filters]');
+ if(button)removeFilter(button.dataset.removeFilter);
+});
 function focusList(event) {
  $('list-title').tabIndex=-1;$('list-title').focus({preventScroll:event.detail!==0});
 }
@@ -206,7 +263,7 @@ const categoryHandler = e => {
 $('categories').onclick=categoryHandler;$('header-categories').onclick=categoryHandler;
 $('search').oninput=renderProducts;
 $('search-form').onsubmit=e=>{e.preventDefault();renderProducts();$('list-title').scrollIntoView({block:'nearest'});};
-const addHandler=e=>{if(e.target.closest('[data-reset-search]')){$('search').value='';category='全部';renderProducts();$('search').focus();return;}const button=e.target.closest('[data-add]');if(button)changeCart(Number(button.dataset.add),1);};
+const addHandler=e=>{if(e.target.closest('[data-reset-search]')){$('search').value='';category='全部';filters=noFilters();renderProducts();$('search').focus();return;}const button=e.target.closest('[data-add]');if(button)changeCart(Number(button.dataset.add),1);};
 $('products').onclick=addHandler;$('picks-products').onclick=addHandler;$('staples-products').onclick=addHandler;
 $('cart').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.change)changeCart(Number(button.dataset.change),Number(button.dataset.delta));if(button.dataset.remove)changeCart(Number(button.dataset.remove),0,true);};
 const cartDialog=$('cart-dialog');

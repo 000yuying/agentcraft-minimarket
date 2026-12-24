@@ -14,7 +14,13 @@
   <label for="search" class="sr-only">搜尋商品</label>
   <input id="search" type="search" placeholder="搜尋商品，例如：濾掛咖啡" autocomplete="off">
   <button type="submit"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/icons/icons.svg#search"></use></svg><span>搜尋</span></button>
- </form></div><nav id="categories" class="category-list" aria-label="篩選商品分類"></nav><div id="catalog-message" role="status"></div><div id="products" class="product-grid"></div></section>
+ </form></div><nav id="categories" class="category-list" aria-label="篩選商品分類"></nav>
+<div class="filter-bar"><button id="open-filters" type="button" class="btn" aria-haspopup="dialog">篩選<span id="filter-count" class="num"></span></button><label for="sort">排序</label><select id="sort" class="input"></select></div>
+<div id="active-filters" class="active-filters" role="group" aria-label="已套用的條件" hidden></div>
+<div class="catalog-body"><aside id="filter-side" aria-label="篩選商品"><div id="filter-fields">
+ <fieldset><legend>價格</legend><div id="price-options" class="price-options"></div></fieldset>
+ <label class="stock-only"><span>只看有現貨</span><input id="in-stock" type="checkbox" role="switch"></label>
+</div></aside><div class="catalog-results"><div id="catalog-message" role="status"></div><div id="products" class="product-grid"></div></div></div></section>
 <section id="lookup" class="lookup" aria-labelledby="lookup-title"><div class="wrap lookup-layout"><div><h2 id="lookup-title">不用註冊，也查得到訂單</h2><p>下單後會拿到一組訂單識別碼，貼上就能看到店長備貨到哪一步。</p></div><div class="lookup-card"><form id="lookup-form"><label for="order-id" class="field">訂單識別碼</label><div class="lookup-row"><input id="order-id" class="input mono" required autocomplete="off"><button class="btn ink">查詢</button></div></form><p id="lookup-message" role="status"></p><div id="lookup-result"></div></div></div></section>
 </div>
 <section id="about-page" hidden aria-labelledby="about-title">
@@ -37,6 +43,11 @@
   <p class="muted small">示範結帳：建立訂單即扣庫存，不會實際收款。</p><button type="button" class="cart-continue" data-cart-close>繼續逛逛</button>
   </div>
  </section>
+</dialog>
+<dialog id="filter-dialog" class="filter-dialog" aria-labelledby="filter-title">
+ <div class="filter-head"><h2 id="filter-title">篩選</h2><button id="clear-draft" type="button" class="link-button">清除</button><button id="close-filters" type="button" class="btn" aria-label="關閉篩選"><svg class="action-icon action-icon--lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/icons/icons.svg#x"></use></svg></button></div>
+ <div id="filter-slot"></div>
+ <button id="apply-filters" type="button" class="btn btn-primary" aria-live="polite"></button>
 </dialog>
 <dialog id="success-dialog" aria-labelledby="success-title"><h2 id="success-title" class="success">訂單已建立</h2><div id="success-result"></div><button id="close-success" type="button" class="btn btn-primary">繼續選購</button></dialog>
 <p id="feedback" class="sr-only" aria-live="polite"></p>
