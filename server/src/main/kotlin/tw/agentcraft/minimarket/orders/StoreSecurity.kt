@@ -33,7 +33,7 @@ class StoreSecurity(
         http.authorizeHttpRequests {
             it.requestMatchers(org.springframework.http.HttpMethod.GET, "/api/products/*").permitAll()
             it.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/index.html", "/store.js", "/cart-drawer.js", "/cart-drawer.css", "/states.js", "/states.css", "/admin-states.js", "/theme.js", "/favicon.svg", "/brand/**", "/fonts/**", "/icons/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*", "/api/categories", "/api/checkout/options", "/api/checkout/quote").permitAll()
+                .requestMatchers("/", "/index.html", "/store.js", "/catalog-filter.js", "/cart-drawer.js", "/cart-drawer.css", "/states.js", "/states.css", "/admin-states.js", "/theme.js", "/favicon.svg", "/brand/**", "/fonts/**", "/icons/**", "/tokens.css", "/store.css", "/admin.css", "/login.js", "/demo.js", "/demo.css", "/api/demo", "/products/**", "/login", "/actuator/health", "/api/products", "/api/cart/quote", "/api/orders", "/api/orders/*", "/api/categories", "/api/checkout/options", "/api/checkout/quote").permitAll()
                 .requestMatchers("/admin/stock", "/admin/orders/*/status").hasRole("MANAGER").anyRequest().authenticated()
         }
         http.formLogin {
