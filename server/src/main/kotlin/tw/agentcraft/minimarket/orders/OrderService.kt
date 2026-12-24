@@ -19,6 +19,8 @@ data class ProductVariant(val label: String, val product: CatalogProduct)
 data class ProductDetail(val product: CatalogProduct, val variants: List<ProductVariant>)
 data class CategorySummary(val name: String, val count: Int)
 data class CartRequest(val lines: List<CartLine>)
+/** 下單請求；手機只收末三碼（查單用），完整號碼不進系統。刻意不實作 toString，避免進入日誌。 */
+class OrderRequest(val lines: List<CartLine>, val phoneLast3: String? = null)
 /** orderNumber 為給人看的訂單編號（guest_orders.order_no），名稱與查單 API 一致；id 仍是查詢憑證。 */
 data class GuestOrder(val id: UUID, val lines: List<QuotedLine>, val total: BigDecimal, val status: String, val createdAt: java.time.Instant, val orderNumber: String)
 
@@ -69,17 +71,19 @@ class OrderService(private val jdbc: JdbcTemplate) {
     fun quote(request: CartRequest): CartQuote = quoteCart(request.lines, products())
 
     @Transactional
-    fun create(key: UUID, request: CartRequest): GuestOrder {
+    fun create(key: UUID, request: CartRequest, phoneLast3: String? = null): GuestOrder {
         jdbc.queryForList("SELECT pg_advisory_xact_lock_shared(?)", tw.agentcraft.minimarket.demo.DemoSettings.LOCK)
         require(request.lines.isNotEmpty() && request.lines.size <= 100) { "購物車須有 1 至 100 種商品" }
         require(request.lines.map { it.productId }.toSet().size == request.lines.size) { "商品識別不得重複" }
         require(request.lines.all { it.productId > 0 && it.quantity > 0 }) { "商品識別及數量必須大於零" }
-        val fingerprint = request.lines.sortedBy { it.productId }.joinToString(",") { "${it.productId}:${it.quantity}" }
+        require(phoneLast3 == null || Regex("[0-9]{3}").matches(phoneLast3)) { "手機末三碼須為三位數字" }
+        // 沒留末三碼時維持原本格式，舊訂單的重送仍可比對。
+        val fingerprint = request.lines.sortedBy { it.productId }.joinToString(",") { "${it.productId}:${it.quantity}" } + (phoneLast3?.let { "|$it" } ?: "")
         // PostgreSQL transaction advisory lock serializes same-key retries, including before the row exists.
         jdbc.queryForList("SELECT pg_advisory_xact_lock(?)", key.mostSignificantBits xor key.leastSignificantBits)
         val previous = jdbc.queryForList("SELECT id,fingerprint FROM guest_orders WHERE request_key=?", key).firstOrNull()
         if (previous != null) {
-            if (previous["fingerprint"] != fingerprint) throw OrderConflict("同一重送識別不可使用不同購物車")
+            if (previous["fingerprint"] != fingerprint) throw OrderConflict("同一重送識別不可使用不同訂單內容")
             return get(previous["id"] as UUID)
         }
         val ids = request.lines.map { it.productId }.sorted()
@@ -92,7 +96,7 @@ class OrderService(private val jdbc: JdbcTemplate) {
         if (shortages.isNotEmpty()) throw StockShortageConflict(shortages)
         val quote = quoteCart(request.lines, catalog)
         val id = UUID.randomUUID()
-        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,?)", id, key, fingerprint, quote.total)
+        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total,phone_last3) VALUES (?,?,?,?,?)", id, key, fingerprint, quote.total, phoneLast3)
         quote.lines.forEach { line ->
             check(jdbc.update("UPDATE products SET stock=stock-? WHERE id=? AND stock>=?", line.quantity, line.productId, line.quantity) == 1)
             jdbc.update("INSERT INTO guest_order_lines(order_id,product_id,name,unit_price,quantity,subtotal) VALUES (?,?,?,?,?,?)", id, line.productId, line.name, line.unitPrice, line.quantity, line.subtotal)

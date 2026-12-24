@@ -25,7 +25,8 @@ class OrderController(private val orders: OrderService) {
     @GetMapping("/products/{id}") fun product(@PathVariable id: Long) = orders.product(id)
     @PostMapping("/cart/quote") fun quote(@RequestBody request: CartRequest) = orders.quote(request)
     @PostMapping("/orders") @ResponseStatus(HttpStatus.CREATED)
-    fun create(@RequestHeader("Idempotency-Key") key: UUID, @RequestBody request: CartRequest) = orders.create(key, request)
+    fun create(@RequestHeader("Idempotency-Key") key: UUID, @RequestBody request: OrderRequest) =
+        orders.create(key, CartRequest(request.lines), request.phoneLast3)
     @GetMapping("/orders/{id}") fun get(@PathVariable id: UUID) = orders.get(id)
 
     @ExceptionHandler(IllegalArgumentException::class)
