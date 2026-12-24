@@ -12,7 +12,9 @@ for(const table of document.querySelectorAll('.table-scroll table')){
  if(table.tBodies[0]?.rows.length===0){
   const existing=table.parentElement.querySelector('.empty');
   const message=existing?.textContent||'目前沒有商品。商品建立功能尚未提供。';existing?.remove();
-  const region=document.createElement('div');region.innerHTML=emptyState('目前沒有資料',message,'package');table.after(region);
+  const region=document.createElement('div');region.innerHTML=emptyState('目前沒有資料','','package');
+  // message 可能含使用者輸入的搜尋文字，只能當純文字放入。
+  region.querySelector('p').textContent=message;table.after(region);
  }
 }
 const login=document.getElementById('login-form');

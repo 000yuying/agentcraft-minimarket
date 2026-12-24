@@ -1,6 +1,6 @@
 # MINI-S027：商品篩選與排序
 
-日期：2026-12-25。分支：`feat/MINI-S027-catalog-filters`。狀態：待本人驗收。依據：設計稿 `MMCategory`、`MMCategoryMobile`。
+日期：2026-12-25。分支：`feat/MINI-S027-catalog-filters`（疊在 MINI-S032 之上）。狀態：待本人驗收。依據：設計稿 `MMCategory`、`MMCategoryMobile`。
 
 ## 完成的流程
 
@@ -24,6 +24,6 @@
 
 ## 驗證
 
-- 後端 125 項、前端單元 46 項通過（新增 4 項：篩選邊界、排序、網址還原、條件標籤）。
+- 後端 129 項、前端單元 46 項通過（新增 4 項：篩選邊界、排序、網址還原、條件標籤）。
 - `scripts/test-catalog-filters-browser.mjs` 對真實伺服器通過電腦／手機、淺色／深色 4 種組合。
 - 狀態瀏覽器測試只有「離線後商品照片仍看得到」的 4 種組合失敗，`develop` 也同樣失敗，本次未處理。

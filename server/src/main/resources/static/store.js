@@ -5,7 +5,7 @@ import {PRICES, SORTS, noFilters, readFilters, writeFilters, filterProducts, act
 const $ = id => document.getElementById(id);
 const money = value => `$${Number(value).toLocaleString('zh-TW', {maximumFractionDigits:2})}`;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const storage = {ok:true, get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{storage.ok=false;$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單識別碼。';}}};
+const storage = {ok:true, get(key) {try{return localStorage.getItem(key);}catch{return null;}}, set(key,value) {try{localStorage.setItem(key,value);}catch{storage.ok=false;$('feedback').textContent='瀏覽器無法保存資料，請先記下訂單編號。';}}};
 import {initCartDrawer} from './cart-drawer.js';
 const LOW_STOCK = 5;
 let loadRevision=0, loadState='loading', connection;
@@ -39,7 +39,7 @@ async function api(path, body, key) {
  const response = await fetch(path, {method:body?'POST':'GET',headers:body?{'Content-Type':'application/json',...(key?{'Idempotency-Key':key}:{})}:{},body:body?JSON.stringify(body):undefined, signal:AbortSignal.timeout(15000)});
  // 閘道錯誤可能回 HTML，不把瀏覽器的英文解析錯誤顯示給顧客。
  const data = await response.json().catch(()=>null);
- if(!response.ok) throw Object.assign(new Error(data?.error || (response.status===404?'找不到訂單，請確認識別碼。':'無法完成操作，請稍後重試。')),{status:response.status});
+ if(!response.ok) throw Object.assign(new Error(data?.error || (response.status===404?'找不到這筆訂單。':'無法完成操作，請稍後重試。')),{status:response.status,retryAfter:Number(response.headers.get('Retry-After'))||0});
  if(data===null) throw new Error('商店暫時無法回應，請稍後重試。');
  return data;
 }
@@ -216,6 +216,9 @@ function renderCart() {
  $('undo-message').textContent=removedLine?'已移除商品':'';
 
  $('total').textContent=quote?money(quote.total):'—';$('checkout').textContent=pending?'確認這筆訂單':'建立訂單';$('checkout').disabled=!(quote||pending)||busy||!navigator.onLine;
+ // 待確認的訂單要用原本的內容重送，末三碼不能再改。
+ if(pending?.phoneLast3)$('phone-last3').value=pending.phoneLast3;
+ $('phone-last3').disabled=busy||!!pending;
 }
 function pendingMessage(reason='') {
  const unknown='還沒收到上一筆訂單的結果';
@@ -269,17 +272,48 @@ $('cart').onclick=e=>{const button=e.target.closest('button');if(!button)return;
 const cartDialog=$('cart-dialog');
 initCartDrawer({dialog:cartDialog, successDialog:$('success-dialog'), showShop});
 const states={NEW:['info','新訂單'],PREPARING:['warning','備貨中'],COMPLETED:['success','已完成']};
+const progressLabels=['已下單','備貨中','已完成'];
 function orderProgress(status) {
  const step={NEW:0,PREPARING:1,COMPLETED:2}[status];
  if(step===undefined)return '';
- return `<ol class="order-progress" aria-label="訂單進度"><li class="done"><span class="step-mark" aria-hidden="true">${icon('check')}</span>已下單</li><li class="${step===1?'current':step===2?'done':''}"><span class="step-mark${step===1?' step-mark--now':''}" aria-hidden="true">${step===2?icon('check'):''}</span>備貨中</li><li class="${step===2?'done':''}"><span class="step-mark" aria-hidden="true">${step===2?icon('check'):''}</span>可取貨</li></ol>`;
+ // 備貨中是進行中的步驟；已下單與已完成到了就算完成。
+ return `<ol class="order-progress" aria-label="訂單進度">${progressLabels.map((label,i)=>{
+  const now=i===1&&step===1, done=i<step||(i===step&&!now);
+  return `<li class="${now?'current':done?'done':''}"><span class="step-mark${now?' step-mark--now':''}" aria-hidden="true">${done?icon('check'):''}</span>${label}</li>`;
+ }).join('')}</ol>`;
 }
-function renderOrder(target,order,copy=false){const state=states[order.status]||['info','處理中'];target.innerHTML=`<div class="order-result"><label class="field" for="${copy?'success':'lookup'}-code">訂單識別碼</label><div class="copy-row"><input id="${copy?'success':'lookup'}-code" class="input order-code mono" readonly value="${escape(order.id)}">${copy?`<button type="button" class="btn copy-order">${icon('copy')}複製</button>`:''}</div>${copy?'<p class="copy-feedback small" role="status"></p>':''}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(new Date(order.createdAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}))}</span></p>${orderProgress(order.status)}<ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
+const headlines={NEW:'訂單成立，等店長備貨',PREPARING:'店長正在備貨',COMPLETED:'訂單已完成'};
+const events={NEW:'訂單成立',PREPARING:'店長開始備貨',COMPLETED:'訂單完成'};
+const taipei=(value,options)=>new Date(value).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false,...options});
+// 只列出有時間的紀錄；較早的訂單沒有保存時間，不補假資料。
+function orderTimeline(steps=[]) {
+ const rows=steps.filter(s=>s.at&&events[s.code]).reverse();
+ return rows.length?`<h4>處理紀錄</h4><ol class="order-timeline">${rows.map(s=>`<li><time class="num" datetime="${escape(s.at)}">${escape(taipei(s.at,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}))}</time><span>${events[s.code]}</span></li>`).join('')}</ol>`:'';
+}
+// phone 為剛下單時填的末三碼；查單時不傳，畫面不顯示複製與提醒。
+function renderOrder(target,order,phone) {
+ const created=phone!==undefined,state=states[order.status]||['info','處理中'];
+ const number=created
+  ?`<label class="field" for="success-code">訂單編號</label><div class="copy-row"><input id="success-code" class="input order-code mono" readonly value="${escape(order.orderNumber)}"><button type="button" class="btn copy-order">${icon('copy')}複製</button></div><p class="copy-feedback small" role="status"></p>${phone?`<p class="order-tip">查進度時，輸入這組編號和手機末三碼 <strong class="mono">${escape(phone)}</strong>。</p>`:''}`
+  :`<p class="muted small">訂單 <span class="mono">${escape(order.orderNumber)}</span></p><h3 class="order-headline">${headlines[order.status]||'訂單處理中'}</h3>`;
+ target.innerHTML=`<div class="order-result">${number}<p><span class="tag tag-${state[0]}">${state[1]}</span> <span class="muted small">建立時間：${escape(taipei(order.createdAt))}</span></p>${orderProgress(order.status)}${created?'':orderTimeline(order.steps)}<ul class="order-lines">${order.lines.map(l=>`<li><span class="order-line-name"><span class="thumb">${image(products.find(p=>p.id===l.productId))}</span><span>${escape(l.name)} × ${l.quantity}</span></span><strong class="num">${money(l.subtotal)}</strong></li>`).join('')}</ul><p class="order-total">總額 <strong class="num">${money(order.total)}</strong></p></div>`;
  guardImages(target);
- if(copy)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.id);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取識別碼，請手動複製。';}};
+ if(created)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.orderNumber);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取訂單編號，請手動複製。';}};
 }
+// 只留數字，貼上完整號碼時取最後三碼；完整號碼不會送出。
+// 欄位不設 maxlength：瀏覽器會先把貼上的完整號碼截成前 3 碼。
+let typedPhone='';
+const lastThree = value => value.replace(/\D/g,'').slice(-3);
+const phoneOk = () => /^\d{3}$/.test($('phone-last3').value);
+function showPhoneError(show){$('phone-error').hidden=!show;$('phone-last3').toggleAttribute('aria-invalid',show);if(show)$('phone-last3').setAttribute('aria-invalid','true');}
+$('phone-last3').oninput=()=>{typedPhone=$('phone-last3').value=lastThree($('phone-last3').value);if(phoneOk())showPhoneError(false);};
+$('lookup-phone').oninput=()=>{$('lookup-phone').value=lastThree($('lookup-phone').value);};
 // 改用瀏覽器保存的最新內容；其他分頁下單、確認或改購物車後都走這裡。
-function syncSaved(note='') {readSaved();removedLine=null;renderCurated();return requote(note);}
+function syncSaved(note='') {
+ const waiting=!!pending;readSaved();
+ // 其他分頁的訂單確認後，換回這個分頁原本填的末三碼。
+ if(waiting&&!pending)$('phone-last3').value=typedPhone;
+ removedLine=null;renderCurated();return requote(note);}
 // 伺服器明確拒絕才算沒有成立。確認舊訂單時，限流等回應不能說明第一次的結果，仍視為未知。
 const rejected = (status,resend) => resend ? [400,409].includes(status) : status>=400&&status<500&&status!==408;
 $('checkout').onclick=async()=>{
@@ -288,20 +322,21 @@ $('checkout').onclick=async()=>{
  // 另一個分頁剛送出、確認或改過購物車：先顯示最新狀態，由顧客再按一次。
  if(storage.ok&&(currentPending()?.key!==pending?.key||(!resend&&storage.get('mini-cart')!==JSON.stringify(cart)))){await syncSaved();return;}
  if(!resend&&(!quote||!quotedCart))return;
- const sent=pending||{key:crypto.randomUUID(),lines:quotedCart,sentAt:Date.now()};
+ if(!resend&&!phoneOk()){showPhoneError(true);$('phone-last3').focus();return;}
+ const sent=pending||{key:crypto.randomUUID(),lines:quotedCart,phoneLast3:$('phone-last3').value,sentAt:Date.now()};
  pending=sent;storage.set('mini-pending-order',JSON.stringify(sent));
  busy=true;renderCart();renderProducts();renderCurated();$('quote-message').textContent=resend?'正在確認訂單…':'正在建立訂單…';
  let order=null,failure=null;
- try {order=await api('/api/orders',{lines:sent.lines},sent.key);} catch(error) {failure=error;}
+ try {order=await api('/api/orders',{lines:sent.lines,...(sent.phoneLast3?{phoneLast3:sent.phoneLast3}:{})},sent.key);} catch(error) {failure=error;}
  busy=false;
  const mine=currentPending()?.key===sent.key;
  const settle=()=>{pending=null;storage.set('mini-pending-order','null');};
  if(order){
   // 先清購物車再清識別，其他分頁不會看到「沒有待確認、購物車卻還在」的狀態。
   if(mine){storage.set('mini-cart','[]');cart=[];removedLine=null;settle();}
-  storage.set('mini-last-order',order.id);$('order-id').value=order.id;
+  storage.set('mini-last-order',order.orderNumber);$('order-id').value=order.orderNumber;$('lookup-phone').value='';
   if(mine)await requote();else await syncSaved();
-  renderOrder($('success-result'),order,true);$('success-dialog').showModal();cartDialog.close();await loadProducts();
+  renderOrder($('success-result'),order,sent.phoneLast3);if(mine)$('phone-last3').value=typedPhone='';$('success-dialog').showModal();cartDialog.close();await loadProducts();
  } else if(!mine) await syncSaved();
  else if(rejected(failure.status,resend)){
   settle();
@@ -321,8 +356,29 @@ $('success-dialog').addEventListener('close',()=>{
  else if(browse){showShop();focusProducts();}
  else $('open-cart').focus();
 });
+const isLegacyId = value => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 $('order-id').value=storage.get('mini-last-order')||'';
-$('lookup-form').onsubmit=async e=>{e.preventDefault();const id=$('order-id').value.trim();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){$('lookup-message').textContent='識別碼格式不正確，請貼上完整的訂單識別碼。';return;}$('lookup-message').textContent='查詢中…';$('lookup-result').innerHTML='';try{const order=await api(`/api/orders/${id}`);renderOrder($('lookup-result'),order);$('lookup-message').textContent='已找到訂單';}catch(error){$('lookup-message').textContent=message(error);}};
+function lookupError(text,field) {
+ $('lookup-message').textContent=text;$('lookup-message').className='danger';
+ if(field){$(field).setAttribute('aria-invalid','true');$(field).focus();}
+}
+$('lookup-form').onsubmit=async e=>{
+ e.preventDefault();
+ const number=$('order-id').value.trim().replace(/^#/,''),phone=$('lookup-phone').value;
+ $('lookup-result').innerHTML='';
+ for(const id of ['order-id','lookup-phone'])$(id).removeAttribute('aria-invalid');
+ // 改版前的訂單只有識別碼、沒有末三碼，仍可用識別碼查。
+ const legacy=isLegacyId(number);
+ if(!legacy&&!/^MM-\d{8}-\d{3,}$/i.test(number)){lookupError('訂單編號格式像 MM-20261225-018，請再確認一次。','order-id');return;}
+ if(!legacy&&!/^\d{3}$/.test(phone)){lookupError('請填下單時留的手機末三碼。','lookup-phone');return;}
+ $('lookup-message').className='';$('lookup-message').textContent='查詢中…';$('lookup-submit').disabled=true;
+ try{
+  const order=legacy?await api(`/api/orders/${number}`):await api('/api/orders/lookup',{orderNumber:number.toUpperCase(),phoneLast3:phone});
+  renderOrder($('lookup-result'),order);$('lookup-message').textContent='已找到訂單';
+ }catch(error){
+  lookupError(error.status===404?'找不到這筆訂單，請確認訂單編號和手機末三碼。':error.status===429&&error.retryAfter?`查詢太多次了，請 ${Math.ceil(error.retryAfter/60)} 分鐘後再試。`:message(error));
+ }finally{$('lookup-submit').disabled=false;}
+};
 if(pending)requote();else renderCart();
 loadProducts().then(()=>{if(cart.length)requote();});
 
