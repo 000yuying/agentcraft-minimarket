@@ -202,6 +202,10 @@ class AdminIntegrationTests {
                 assertTrue(body.contains("title='$id'"), query)
                 assertFalse(body.contains("title='$other'"), query)
             }
+            // 流水號只比對編號結尾，不會因為日期或識別碼含有相同數字而混入其他訂單。
+            val tail = number(id).substringAfterLast('-')
+            assertTrue(call("/admin?q=$tail").body().let { it.contains("title='$id'") && !it.contains("title='$other'") })
+            assertTrue(call("/admin?q=${number(id).substring(6, 9)}").body().let { !it.contains("title='$id'") || number(id).endsWith(number(id).substring(6, 9)) })
             assertTrue(call("/admin?q=${number(id)}").body().contains("/admin?status=NEW&amp;q=${number(id)}"))
             val hostile = call("/admin?q=%27%3E%3Cscript%3Ex").body()
             assertTrue(hostile.contains("找不到符合") && !hostile.contains("'><script>x"))

@@ -28,6 +28,10 @@ try {
 
   const find = page.getByRole('searchbox', { name: '搜尋訂單編號' });
   await find.fill('不存在的編號'); await find.press('Enter'); await page.getByText('找不到符合').waitFor(); await fits();
+  // 搜尋文字只能當純文字顯示，不可被當成 HTML 執行。
+  const hostile = '<img src=x onerror=window.pwned=1>';
+  await find.fill(hostile); await find.press('Enter'); await page.getByText(`找不到符合「${hostile}」`).waitFor();
+  assert.equal(await page.evaluate(() => window.pwned ?? document.querySelectorAll('.state-empty img').length), 0);
   await find.fill(order.orderNumber); await page.getByRole('button', { name: '搜尋' }).click();
   await page.waitForURL(url => url.searchParams.get('q') === order.orderNumber);
   assert.equal(await page.locator('tbody tr').count(), 1); await shot('search');
@@ -43,10 +47,15 @@ try {
   await page.getByRole('checkbox').first().check(); await page.getByText('已揀 1／2').waitFor(); await fits(); await shot('pick');
   assert.equal(await page.getByRole('button', { name: '還有 1 項沒揀' }).isDisabled(), true);
   await page.reload(); await page.getByText('已揀 1／2').waitFor(); // 重新整理後進度仍在
-  await page.getByRole('checkbox').nth(1).check();
+  // 另一個分頁勾第二項：兩邊都保留彼此的勾選。
+  const second = await context.newPage(); await second.goto(page.url());
+  await second.getByRole('checkbox').nth(1).check(); await page.getByText('已揀 2／2').waitFor(); await second.close();
   const complete = page.getByRole('button', { name: '標記完成' });
   await context.setOffline(true); await page.waitForFunction(() => document.querySelector('[data-pick-submit]').disabled);
   await context.setOffline(false); await page.waitForFunction(() => !document.querySelector('[data-pick-submit]').disabled);
+  // 送出失敗時勾選仍在。
+  await page.route('**/status', route => route.fulfill({ status: 503, body: '' }), { times: 1 });
+  const detail = page.url(); await complete.click(); await page.waitForURL('**/status'); await page.goto(detail); await page.getByText('已揀 2／2').waitFor();
   await complete.click(); await page.getByText('這筆訂單已完成。').waitFor(); await fits(); await shot('done');
   assert.equal(await page.locator('.order-history li').count(), 3);
   assert.equal(await page.evaluate(() => Object.keys(localStorage).some(key => key.startsWith('minimarket-pick-'))), false, '完成後清掉勾選紀錄');

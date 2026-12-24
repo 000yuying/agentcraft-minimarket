@@ -146,7 +146,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
             "<tr><td class=c-id><a class='mono order-link' href='/admin/orders/${it.id}' title='${it.id}'>${escape(it.number)}</a></td><td class='num c-time'>${formatter.format(it.time)}</td><td class='num right c-items'>${it.count}<span class=unit> 個品項</span></td><td class='num right c-amount'>${money(it.total)}</td><td class=c-status>${badge(it.status)}</td>" +
                 (if(manager) "<td class=c-action>$action</td>" else "") + "</tr>"
         }
-        val empty = if(rows.isNotEmpty()) "" else if(search.isNotEmpty()) "<p class=empty>找不到符合「${escape(search)}」的訂單。可輸入完整編號，或只輸入最後幾碼。</p>" else "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>"
+        val empty = if(rows.isNotEmpty()) "" else if(search.isNotEmpty()) "<p class=empty>找不到符合「${escape(search)}」的訂單。可輸入完整編號，或只輸入最後的流水號。</p>" else "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>"
         val finder = "<form class=order-search method=get action=/admin role=search>${current?.let { "<input type=hidden name=status value='$it'>" } ?: ""}<input class=input type=search name=q value='${escape(search)}' maxlength=40 aria-label=搜尋訂單編號 placeholder=訂單編號，例如　018><button class='btn btn-sm'>${ic("search")}搜尋</button>${if(search.isEmpty()) "" else "<a class='btn btn-sm' href='${escape("/admin" + (current?.let { "?status=$it" } ?: ""))}'>清除</a>"}</form>"
         val from = if(filtered.isEmpty()) 0 else (pageNo - 1) * pageSize + 1
         val pager = "<nav class=pager aria-label=訂單分頁><span class='pager-info muted'>第 <span class=num>$pageNo</span> / <span class=num>$pages</span> 頁・顯示 <span class=num>$from–${(pageNo - 1) * pageSize + rows.size}</span> 筆，共 <span class=num>${filtered.size}</span> 筆</span><span class=pager-buttons>" +
@@ -156,11 +156,18 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
             "<div class=table-scroll><table class=orders-table><thead><tr><th>訂單</th><th>建立時間</th><th class=right>品項數</th><th class=right>金額</th><th>狀態</th>${if(manager) "<th>店長操作</th>" else ""}</tr></thead><tbody>$body</tbody></table>$empty</div>$pager</section>"
     }
 
+    /** 只輸入數字時比對流水號結尾，不比對編號裡的日期；識別碼至少要 8 碼，避免短數字誤中。 */
+    private fun matches(order: Summary, search: String) = when {
+        search.all { it.isDigit() } && search.length < 8 -> order.number.substringAfterLast('-').endsWith(search)
+        search.startsWith("MM", ignoreCase = true) -> order.number.startsWith(search, ignoreCase = true)
+        else -> order.number.removePrefix("MM-").startsWith(search) || (search.length >= 8 && order.id.toString().startsWith(search, ignoreCase = true))
+    }
+
     private fun dashboard(request: HttpServletRequest, status: String?, page: Int, query: String?): String {
         if(status != null && status !in listOf("NEW", "PREPARING", "COMPLETED")) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
         val search = query.orEmpty().trim().removePrefix("#").take(40)
         val everything = summaries()
-        val all = if(search.isEmpty()) everything else everything.filter { it.number.contains(search, ignoreCase = true) || it.id.toString().startsWith(search, ignoreCase = true) }
+        val all = if(search.isEmpty()) everything else everything.filter { matches(it, search) }
         val now = Instant.now()
         val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone).format(now)
         val here = "/admin" + listOfNotNull(status?.let { "status=$it" }, search.takeIf { it.isNotEmpty() }?.let { "q=" + URLEncoder.encode(it, Charsets.UTF_8) }, if(page > 1) "page=$page" else null).joinToString("&").let { if(it.isEmpty()) "" else "?$it" }
@@ -194,15 +201,15 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         val step = when {
             !manager -> "<p class='muted small'>店員只能查看，由店長更新狀態。</p>"
             order.status == "NEW" -> action("PREPARING", "<button class='btn btn-primary'>開始備貨</button>")
-            picking -> action("COMPLETED", "<button class='btn btn-primary' data-pick-submit>標記完成</button>", "id=pick-form data-order='$id'") + "<p class='muted small'>逐項勾選後才能標記完成。勾選只記在這台裝置的瀏覽器。</p>"
+            picking -> action("COMPLETED", "<button class='btn btn-primary' data-pick-submit>標記完成</button>", "id=pick-form") + "<p class='muted small'>逐項勾選後才能標記完成。勾選只記在這台裝置的瀏覽器。</p>"
             else -> "<p class='muted small'>這筆訂單已完成。</p>"
         }
         val message = if(notice == "stale") "<p class='notice notice-danger' role=alert>訂單狀態剛才已被更新，這裡是最新內容。</p>" else ""
         val history = events.joinToString("") { (value, time) -> "<li>${badge(value)}<span class='num muted'>${formatter.format(time)}</span></li>" }
         return shell(request, "orders", "訂單 ${escape(order.orderNumber)}", "<a class=btn href=/admin>回訂單列表</a>", """$message
-        <div class=order-detail><section class='card pick-card' aria-labelledby=pick-title><div class=pick-head><h2 id=pick-title>${if(order.status == "COMPLETED") "商品明細" else "揀貨清單"}</h2><span class='num muted' data-pick-count>共 ${order.lines.size} 項</span></div><ul class=pick-list>$lines</ul><p class=pick-total><span>合計</span><strong class=num>${money(order.total)}</strong></p></section>
+        <div class=order-detail data-pick-order='$id'><section class='card pick-card' aria-labelledby=pick-title><div class=pick-head><h2 id=pick-title>${if(order.status == "COMPLETED") "商品明細" else "揀貨清單"}</h2><span class='num muted' data-pick-count>共 ${order.lines.size} 項</span></div><ul class=pick-list>$lines</ul><p class=pick-total><span>合計</span><strong class=num>${money(order.total)}</strong></p></section>
         <section class='card order-info' aria-label=訂單資料><dl><dt>狀態</dt><dd>${badge(order.status)}</dd><dt>成立時間</dt><dd class=num>${formatter.format(order.createdAt)}</dd><dt>商品件數</dt><dd class=num>${order.lines.sumOf { it.quantity }} 件</dd><dt>手機末三碼</dt><dd class=num>${phone?.let { escape(it) } ?: "未提供"}</dd></dl>
-        <h2>處理紀錄</h2><ol class=order-history>$history</ol><div class=order-step>$step</div></section></div>${if(picking) "<script type=module src=/admin-picking.js></script>" else ""}""")
+        <h2>處理紀錄</h2><ol class=order-history>$history</ol><div class=order-step>$step</div></section></div>${if(manager && order.status != "NEW") "<script type=module src=/admin-picking.js></script>" else ""}""")
     }
 
     @GetMapping("/admin/products", produces=[MediaType.TEXT_HTML_VALUE]) @ResponseBody
