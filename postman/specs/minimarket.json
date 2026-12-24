@@ -188,7 +188,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Cart"
+                "$ref": "#/components/schemas/OrderRequest"
               }
             }
           }
@@ -198,7 +198,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
-            "description": "重送識別（UUID）。同一識別同內容重送回傳原訂單（仍為 201，不再扣庫存）；同識別不同購物車回 409；缺少或非 UUID 回 400。識別目前永久保存於訂單、無有效期限（待產品決定）。",
+            "description": "重送識別（UUID）。同一識別同內容重送回傳原訂單（仍為 201，不再扣庫存）；同識別不同購物車或手機末三碼回 409；缺少或非 UUID 回 400。識別目前永久保存於訂單、無有效期限（待產品決定）。",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -2092,6 +2092,43 @@
                 }
               }
             }
+          }
+        }
+      },
+      "OrderRequest": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "productId",
+                "quantity"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "productId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "phoneLast3": {
+            "type": "string",
+            "pattern": "^[0-9]{3}$",
+            "description": "手機末三碼，供訪客查單比對；選填，未提供的訂單不能用訂單編號查詢。不收完整號碼。"
           }
         }
       }

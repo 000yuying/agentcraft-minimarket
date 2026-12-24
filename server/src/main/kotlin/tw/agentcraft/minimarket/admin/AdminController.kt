@@ -76,9 +76,9 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
         """)
     }
 
-    private data class Summary(val id: UUID, val total: BigDecimal, val time: Instant, val status: String, val count: Int)
-    private fun summaries() = jdbc.query("SELECT o.id,o.total,o.created_at,o.status,(SELECT count(*) FROM guest_order_lines l WHERE l.order_id=o.id) AS items FROM guest_orders o ORDER BY o.created_at DESC,o.id") { rs, _ ->
-        Summary(rs.getObject("id", UUID::class.java), rs.getBigDecimal("total"), rs.getTimestamp("created_at").toInstant(), rs.getString("status"), rs.getInt("items"))
+    private data class Summary(val id: UUID, val number: String, val total: BigDecimal, val time: Instant, val status: String, val count: Int)
+    private fun summaries() = jdbc.query("SELECT o.id,o.order_no,o.total,o.created_at,o.status,(SELECT count(*) FROM guest_order_lines l WHERE l.order_id=o.id) AS items FROM guest_orders o ORDER BY o.created_at DESC,o.id") { rs, _ ->
+        Summary(rs.getObject("id", UUID::class.java), rs.getString("order_no"), rs.getBigDecimal("total"), rs.getTimestamp("created_at").toInstant(), rs.getString("status"), rs.getInt("items"))
     }
 
     private fun ago(from: Instant, now: Instant): String {
@@ -140,7 +140,7 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
             val next = when(it.status) { "NEW" -> "PREPARING"; "PREPARING" -> "COMPLETED"; else -> null }
             val action = if(next == null) "<span class=muted>—</span>" else "<form method=post action='/admin/orders/${it.id}/status'>${csrf(request)}<input type=hidden name=status value='$next'>" +
                 (if(next == "PREPARING") "<button class='btn btn-primary btn-sm'>開始備貨</button>" else "<button class='btn btn-sm'>標記完成</button>") + "</form>"
-            "<tr><td class=c-id><span class=mono title='${it.id}'>#${it.id.toString().take(8)}</span></td><td class='num c-time'>${formatter.format(it.time)}</td><td class='num right c-items'>${it.count}<span class=unit> 個品項</span></td><td class='num right c-amount'>${money(it.total)}</td><td class=c-status>${badge(it.status)}</td>" +
+            "<tr><td class=c-id><span class=mono title='${it.id}'>${escape(it.number)}</span></td><td class='num c-time'>${formatter.format(it.time)}</td><td class='num right c-items'>${it.count}<span class=unit> 個品項</span></td><td class='num right c-amount'>${money(it.total)}</td><td class=c-status>${badge(it.status)}</td>" +
                 (if(manager) "<td class=c-action>$action</td>" else "") + "</tr>"
         }
         val empty = if(rows.isEmpty()) "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>" else ""

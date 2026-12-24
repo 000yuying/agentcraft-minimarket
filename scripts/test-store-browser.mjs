@@ -41,19 +41,21 @@ try {
   for(const button of [add,checkout,page.getByRole('button',{name:`增加${product.name}數量`,exact:true})]) {
    const box=await button.boundingBox();assert.ok(box && box.height>=44,'主要按鈕高度至少 44px');
   }
+  await page.locator('#phone-last3').fill('328');
   await checkout.click();
   const success=page.getByRole('dialog',{name:'訂單已建立'});
   await success.waitFor();
-  const id=await success.getByRole('textbox',{name:'訂單識別碼',exact:true}).inputValue();
-  assert.match(id,/^[a-f0-9-]{36}$/);
+  const id=await success.getByRole('textbox',{name:'訂單編號',exact:true}).inputValue();
+  assert.match(id,/^MM-\d{8}-\d{3,}$/);
   await success.getByRole('button',{name:'複製',exact:true}).waitFor();
   await page.reload();
   assert.equal(await page.locator('#order-id').inputValue(),id);
+  await page.locator('#lookup-phone').fill('328');
   await page.getByRole('button',{name:'查詢',exact:true}).click();
   await page.waitForFunction(()=>document.getElementById('lookup-message').textContent==='已找到訂單');
   assert.ok((await page.locator('#lookup-result').textContent()).includes('總額'));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  console.log(`${width}px 分類→加入→調數量→下單→識別碼與複製→重整查單：通過`);
+  console.log(`${width}px 分類→加入→調數量→下單→訂單編號與複製→重整查單：通過`);
   await page.close();
  }
 } finally {await browser.close();}

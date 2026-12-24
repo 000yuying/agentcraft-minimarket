@@ -240,7 +240,7 @@ async function openShop(width,theme){
   if(!order){
    if(lines.some(l=>l.productId===1&&l.quantity>shop.stock))return route.fulfill({status:409,json:{error:'商品庫存不足，請重新報價'}});
    for(const l of lines)if(l.productId===1)shop.stock-=l.quantity;
-   order={id:crypto.randomUUID(),status:'NEW',createdAt:'2026-12-23T00:00:00Z',lines:lines.map(line),total:100};
+   order={id:crypto.randomUUID(),orderNumber:`MM-20261223-${String(shop.orders.size+1).padStart(3,'0')}`,phoneLast3:route.request().postDataJSON().phoneLast3,status:'NEW',createdAt:'2026-12-23T00:00:00Z',lines:lines.map(line),total:100};
    shop.orders.set(key,order);
   }
   if(mode==='lose')return route.abort('connectionreset');
@@ -252,13 +252,14 @@ async function openShop(width,theme){
  return {context,shop,tab};
 }
 const checkoutReady=page=>page.waitForFunction(()=>!document.querySelector('#checkout').disabled);
-const buy=async page=>{await addToCart(page);await page.locator('#open-cart').click();await checkoutReady(page);await page.locator('#checkout').click();};
+const buy=async page=>{await addToCart(page);await page.locator('#open-cart').click();await checkoutReady(page);await page.locator('#phone-last3').fill('328');await page.locator('#checkout').click();};
 const confirmReady=page=>page.waitForFunction(()=>{const b=document.querySelector('#checkout');return b.textContent==='確認這筆訂單'&&!b.disabled;});
 const stored=(page,key)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),key);
 const showsOrder=async(page,shop)=>{
  await page.locator('#success-dialog[open]').waitFor();
  assert.equal(shop.orders.size,1,'只能有一筆訂單');
- assert.equal(await page.locator('#success-code').inputValue(),[...shop.orders.values()][0].id);
+ assert.equal(await page.locator('#success-code').inputValue(),[...shop.orders.values()][0].orderNumber);
+ assert.equal([...shop.orders.values()][0].phoneLast3,'328','重送要帶原本的末三碼');
 };
 
 scenario('下單成功但回應遺失，離線恢復後以同一識別取回原訂單',async({width,theme})=>{
@@ -328,10 +329,30 @@ scenario('確認時仍沒有結果就保留識別，明確失敗才回到一般�
 scenario('第一次下單就被明確拒絕，可直接調整購物車',async({width,theme})=>{
  const {context,shop,tab}=await openShop(width,theme);const page=await tab();
  await addToCart(page);await page.locator('#open-cart').click();await checkoutReady(page);
- shop.stock=0;await page.locator('#checkout').click();
+ shop.stock=0;await page.locator('#phone-last3').fill('328');await page.locator('#checkout').click();
  await page.waitForFunction(()=>document.querySelector('#quote-message').textContent.includes('購物車已保留'));
  assert.equal(await stored(page,'mini-pending-order'),null);
  assert.equal(await page.locator('#checkout').textContent(),'建立訂單');assert.equal(await page.locator('[data-remove="1"]').isEnabled(),true);
+ await context.close();
+});
+
+scenario('用訂單編號和手機末三碼查進度，錯誤說明清楚',async({width,theme})=>{
+ const {context,tab}=await openShop(width,theme);const bodies=[];
+ let reply={status:404,json:{error:'查無符合的訂單'}};
+ await context.route('**/api/orders/lookup',route=>{bodies.push(route.request().postDataJSON());return route.fulfill(reply);});
+ const page=await tab(),said=text=>page.waitForFunction(t=>document.querySelector('#lookup-message').textContent.includes(t),text);
+ const focused=()=>page.evaluate(()=>document.activeElement.id);
+ await page.locator('#order-id').fill('018');await page.locator('#lookup-submit').click();await said('格式像');assert.equal(await focused(),'order-id');
+ await page.locator('#order-id').fill('#mm-20261223-018');await page.locator('#lookup-submit').click();await said('手機末三碼');assert.equal(await focused(),'lookup-phone');assert.equal(bodies.length,0,'格式不對不送出');
+ await page.locator('#lookup-phone').fill('328');await page.locator('#lookup-submit').click();await said('找不到這筆訂單');
+ assert.deepEqual(bodies,[{orderNumber:'MM-20261223-018',phoneLast3:'328'}]);
+ reply={status:429,headers:{'Retry-After':'840'},json:{error:'查詢次數過多，請稍後再試'}};await page.locator('#lookup-submit').click();await said('14 分鐘後再試');
+ reply={status:200,json:{orderNumber:'MM-20261223-018',status:'PREPARING',createdAt:'2026-12-23T00:00:00Z',total:100,lines:[{productId:1,name:'最後一包茶',quantity:1,unitPrice:100,subtotal:100}],steps:[{code:'NEW',reached:true,current:false,at:'2026-12-23T00:00:00Z'},{code:'PREPARING',reached:true,current:true,at:'2026-12-23T02:30:00Z'},{code:'COMPLETED',reached:false,current:false,at:null}]}};
+ await page.locator('#lookup-submit').click();await said('已找到訂單');
+ assert.equal(await page.locator('.order-headline').textContent(),'店長正在備貨');
+ assert.deepEqual((await page.locator('.order-timeline li').allTextContents()).map(t=>t.replace(/\s+/g,' ')),['12/23 10:30店長開始備貨','12/23 08:00訂單成立'],'新的在上面，顯示臺灣時間');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ for(const selector of ['#order-id','#lookup-phone','#lookup-submit'])assert.ok((await page.locator(selector).boundingBox()).height>=44,selector);
  await context.close();
 });
 
