@@ -153,7 +153,11 @@ $('filter-fields').onchange=()=>{
 $('sort').onchange=()=>{filters={...filters,sort:$('sort').value};renderProducts();};
 $('open-filters').onclick=()=>{draft={...filters};showFields(draft);renderFilters();filterDialog.showModal();};
 $('close-filters').onclick=()=>filterDialog.close();
-filterDialog.onclick=event=>{if(event.target===filterDialog)filterDialog.close();};
+// 點到面板內的空隙時 target 也是 dialog，要用位置判斷，否則會弄丟已選的條件。
+filterDialog.onclick=event=>{
+ const box=filterDialog.getBoundingClientRect();
+ if(event.target===filterDialog&&(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom))filterDialog.close();
+};
 filterDialog.addEventListener('close',()=>{draft=null;renderFilters();});
 $('clear-draft').onclick=()=>{draft={...noFilters(),sort:draft.sort};showFields(draft);renderFilters();};
 $('apply-filters').onclick=()=>{filters=draft;filterDialog.close();renderProducts();};
@@ -420,6 +424,8 @@ function showStorePage() {
  if (about) $('about-title').focus();
 }
 window.addEventListener('hashchange', showStorePage);
+// 上一頁、下一頁會換回舊網址；條件以畫面為準，補寫回網址，兩者才一致。
+window.addEventListener('popstate', renderFilters);
 showStorePage();
 
 function focusLookup() {

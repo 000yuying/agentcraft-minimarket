@@ -22,6 +22,9 @@ try {
   if (mobile) {
    await page.locator('#open-filters').click(); await dialog.waitFor();
    await dialog.getByRole('radio', { name: '$200 以下' }).check(); await shot('filter-panel');
+   // 點到面板內的空隙，不可關閉而弄丟選擇。
+   const gap = await page.locator('#apply-filters').boundingBox(); await page.mouse.click(gap.x + 40, gap.y - 10); await page.mouse.click(5, gap.y);
+   assert.equal(await dialog.isVisible(), true); assert.equal(await dialog.getByRole('radio', { name: '$200 以下' }).isChecked(), true);
    assert.match(await page.locator('#apply-filters').textContent(), /^看 \d+ 樣商品$/);
    assert.equal(await total(), all, '按下前不套用');
    await page.keyboard.press('Escape'); assert.equal(await total(), all, '關閉面板就放棄');
@@ -42,6 +45,13 @@ try {
   // 重新整理或分享網址，條件不變。
   const count = await total(); await page.reload(); await page.locator('#products [data-product]').first().waitFor();
   assert.equal(await total(), count); assert.equal(await page.getByLabel('排序').inputValue(), 'price_desc');
+  // 看過「關於」與按上一頁後，條件都還在，而且頁面沒有重新載入。
+  await page.evaluate(() => { window.stayed = true; });
+  await page.locator('footer a[href="#about"]').click(); await page.locator('#about-page').waitFor();
+  await page.locator('[data-back-shop]').first().click(); await page.locator('#products [data-product]').first().waitFor();
+  assert.equal(await page.evaluate(() => window.stayed), true); assert.equal(await total(), count);
+  await page.goBack(); await page.goBack(); await page.locator('#products [data-product]').first().waitFor();
+  assert.equal(await total(), count); assert.equal(new URL(page.url()).searchParams.get('price'), '0-200');
   // 條件可單獨移除，焦點留在條件列。
   await page.getByRole('button', { name: '移除條件：只看有現貨' }).click();
   assert.equal(await page.evaluate(() => document.activeElement.closest('#active-filters') !== null), true);
