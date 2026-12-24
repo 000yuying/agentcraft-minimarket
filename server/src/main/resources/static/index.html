@@ -15,7 +15,7 @@
   <input id="search" type="search" placeholder="搜尋商品，例如：濾掛咖啡" autocomplete="off">
   <button type="submit"><svg class="action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="/icons/icons.svg#search"></use></svg><span>搜尋</span></button>
  </form></div><nav id="categories" class="category-list" aria-label="篩選商品分類"></nav><div id="catalog-message" role="status"></div><div id="products" class="product-grid"></div></section>
-<section id="lookup" class="lookup" aria-labelledby="lookup-title"><div class="wrap lookup-layout"><div><h2 id="lookup-title">不用註冊，也查得到訂單</h2><p>輸入下單後拿到的訂單編號，和下單時填的手機末三碼，就能看到店長備貨到哪一步。</p></div><div class="lookup-card"><form id="lookup-form" novalidate><div><label for="order-id" class="field">訂單編號</label><input id="order-id" class="input mono" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 MM-20261225-018" aria-describedby="lookup-message"></div><div><label for="lookup-phone" class="field">手機末三碼</label><input id="lookup-phone" class="input mono" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="lookup-message"></div><button id="lookup-submit" class="btn ink">查詢</button></form><p id="lookup-message" role="status"></p><div id="lookup-result"></div></div></div></section>
+<section id="lookup" class="lookup" aria-labelledby="lookup-title"><div class="wrap lookup-layout"><div><h2 id="lookup-title">不用註冊，也查得到訂單</h2><p>輸入下單後拿到的訂單編號，和下單時填的手機末三碼，就能看到店長備貨到哪一步。</p></div><div class="lookup-card"><form id="lookup-form" novalidate><div><label for="order-id" class="field">訂單編號</label><input id="order-id" class="input mono" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 MM-20261225-018" aria-describedby="lookup-message"></div><div><label for="lookup-phone" class="field">手機末三碼</label><input id="lookup-phone" class="input mono" inputmode="numeric" autocomplete="off" aria-describedby="lookup-message"></div><button id="lookup-submit" class="btn ink">查詢</button></form><p id="lookup-message" role="status"></p><div id="lookup-result"></div></div></div></section>
 </div>
 <section id="about-page" hidden aria-labelledby="about-title">
 <div class="wrap about-layout">
@@ -33,7 +33,7 @@
   <div class="cart-footer">
   <p id="quote-message" aria-live="polite"></p>
   <p class="total">小計 <strong id="total" class="num">—</strong></p>
-  <div class="phone-row"><label for="phone-last3">手機末三碼<span class="muted small" id="phone-help">查訂單時使用，不用填完整號碼</span></label><input id="phone-last3" class="input mono" inputmode="numeric" maxlength="3" autocomplete="off" aria-describedby="phone-help phone-error"><p id="phone-error" class="danger small" role="alert" hidden>請填手機號碼最後 3 個數字</p></div>
+  <div class="phone-row"><label for="phone-last3">手機末三碼<span class="muted small" id="phone-help">查訂單時使用，不用填完整號碼</span></label><input id="phone-last3" class="input mono" inputmode="numeric" autocomplete="off" aria-describedby="phone-help phone-error"><p id="phone-error" class="danger small" role="alert" hidden>請填手機號碼最後 3 個數字</p></div>
   <button id="checkout" type="button" class="btn btn-primary" disabled>建立訂單</button>
   <p class="muted small">示範結帳：建立訂單即扣庫存，不會實際收款。</p><button type="button" class="cart-continue" data-cart-close>繼續逛逛</button>
   </div>

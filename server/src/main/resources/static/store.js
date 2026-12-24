@@ -244,13 +244,19 @@ function renderOrder(target,order,phone) {
  if(created)target.querySelector('.copy-order').onclick=async()=>{const feedback=target.querySelector('.copy-feedback');try{await navigator.clipboard.writeText(order.orderNumber);feedback.textContent='已複製';}catch{target.querySelector('input').select();feedback.textContent='無法自動複製，已選取訂單編號，請手動複製。';}};
 }
 // 只留數字，貼上完整號碼時取最後三碼；完整號碼不會送出。
+// 欄位不設 maxlength：瀏覽器會先把貼上的完整號碼截成前 3 碼。
+let typedPhone='';
 const lastThree = value => value.replace(/\D/g,'').slice(-3);
 const phoneOk = () => /^\d{3}$/.test($('phone-last3').value);
 function showPhoneError(show){$('phone-error').hidden=!show;$('phone-last3').toggleAttribute('aria-invalid',show);if(show)$('phone-last3').setAttribute('aria-invalid','true');}
-$('phone-last3').oninput=()=>{$('phone-last3').value=lastThree($('phone-last3').value);if(phoneOk())showPhoneError(false);};
+$('phone-last3').oninput=()=>{typedPhone=$('phone-last3').value=lastThree($('phone-last3').value);if(phoneOk())showPhoneError(false);};
 $('lookup-phone').oninput=()=>{$('lookup-phone').value=lastThree($('lookup-phone').value);};
 // 改用瀏覽器保存的最新內容；其他分頁下單、確認或改購物車後都走這裡。
-function syncSaved(note='') {readSaved();removedLine=null;renderCurated();return requote(note);}
+function syncSaved(note='') {
+ const waiting=!!pending;readSaved();
+ // 其他分頁的訂單確認後，換回這個分頁原本填的末三碼。
+ if(waiting&&!pending)$('phone-last3').value=typedPhone;
+ removedLine=null;renderCurated();return requote(note);}
 // 伺服器明確拒絕才算沒有成立。確認舊訂單時，限流等回應不能說明第一次的結果，仍視為未知。
 const rejected = (status,resend) => resend ? [400,409].includes(status) : status>=400&&status<500&&status!==408;
 $('checkout').onclick=async()=>{
@@ -273,7 +279,7 @@ $('checkout').onclick=async()=>{
   if(mine){storage.set('mini-cart','[]');cart=[];removedLine=null;settle();}
   storage.set('mini-last-order',order.orderNumber);$('order-id').value=order.orderNumber;$('lookup-phone').value='';
   if(mine)await requote();else await syncSaved();
-  renderOrder($('success-result'),order,sent.phoneLast3);if(mine)$('phone-last3').value='';$('success-dialog').showModal();cartDialog.close();await loadProducts();
+  renderOrder($('success-result'),order,sent.phoneLast3);if(mine)$('phone-last3').value=typedPhone='';$('success-dialog').showModal();cartDialog.close();await loadProducts();
  } else if(!mine) await syncSaved();
  else if(rejected(failure.status,resend)){
   settle();
