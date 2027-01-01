@@ -164,6 +164,53 @@ class AdminIntegrationTests {
             assertEquals("NEW", jdbc.queryForObject("SELECT status FROM guest_orders WHERE id=?", String::class.java, id))
         } finally { jdbc.update("DELETE FROM guest_orders WHERE id=?", id) }
     }
+    @Test @Order(9) fun `明細列出揀貨清單並可推進，狀態過期時帶回最新內容`() {
+        val id = java.util.UUID.randomUUID()
+        jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total,phone_last3) VALUES (?,?,?,2,'678')", id, id, "detail-test")
+        jdbc.update("INSERT INTO guest_order_lines(order_id,product_id,name,unit_price,quantity,subtotal) VALUES (?,95005,'<b>測試</b>',1,2,2)", id)
+        val number = jdbc.queryForObject("SELECT order_no FROM guest_orders WHERE id=?", String::class.java, id)!!
+        try {
+            assertEquals(302, call("/admin/orders/$id").statusCode())
+            login("s005-staff")
+            val readonly = call("/admin/orders/$id").body()
+            assertTrue(readonly.contains(number) && readonly.contains("678") && readonly.contains("&lt;b&gt;測試&lt;/b&gt;"))
+            assertFalse(readonly.contains("<b>測試</b>"))
+            assertFalse(readonly.contains("開始備貨</button>"))
+            assertEquals(404, call("/admin/orders/${java.util.UUID.randomUUID()}").statusCode())
+            login()
+            fun advance(status: String) = call("/admin/orders/$id/status", "status=$status&from=detail&_csrf=${token("/admin")}")
+            assertFalse(call("/admin/orders/$id").body().contains("data-pick="))
+            assertTrue(advance("PREPARING").headers().firstValue("location").orElse("").endsWith("/admin/orders/$id"))
+            assertTrue(call("/admin/orders/$id").body().contains("required form=pick-form data-pick='95005'"))
+            assertTrue(advance("PREPARING").headers().firstValue("location").orElse("").endsWith("notice=stale"))
+            assertTrue(call("/admin/orders/$id?notice=stale").body().contains("已被更新"))
+            advance("COMPLETED")
+            assertFalse(call("/admin/orders/$id").body().contains("data-pick="))
+        } finally {
+            jdbc.update("DELETE FROM guest_order_lines WHERE order_id=?", id)
+            jdbc.update("DELETE FROM guest_orders WHERE id=?", id)
+        }
+    }
+    @Test @Order(9) fun `可用編號片段或識別碼搜尋，條件保留在分頁籤且安全輸出`() {
+        val id = java.util.UUID.randomUUID(); val other = java.util.UUID.randomUUID()
+        for (key in listOf(id, other)) jdbc.update("INSERT INTO guest_orders(id,request_key,fingerprint,total) VALUES (?,?,?,0)", key, key, "search-test")
+        fun number(key: java.util.UUID) = jdbc.queryForObject("SELECT order_no FROM guest_orders WHERE id=?", String::class.java, key)!!
+        try {
+            login()
+            for (query in listOf(number(id), number(id).lowercase(), "%23" + number(id), id.toString().take(13))) {
+                val body = call("/admin?q=$query").body()
+                assertTrue(body.contains("title='$id'"), query)
+                assertFalse(body.contains("title='$other'"), query)
+            }
+            // 流水號只比對編號結尾，不會因為日期或識別碼含有相同數字而混入其他訂單。
+            val tail = number(id).substringAfterLast('-')
+            assertTrue(call("/admin?q=$tail").body().let { it.contains("title='$id'") && !it.contains("title='$other'") })
+            assertTrue(call("/admin?q=${number(id).substring(6, 9)}").body().let { !it.contains("title='$id'") || number(id).endsWith(number(id).substring(6, 9)) })
+            assertTrue(call("/admin?q=${number(id)}").body().contains("/admin?status=NEW&amp;q=${number(id)}"))
+            val hostile = call("/admin?q=%27%3E%3Cscript%3Ex").body()
+            assertTrue(hostile.contains("找不到符合") && !hostile.contains("'><script>x"))
+        } finally { for (key in listOf(id, other)) jdbc.update("DELETE FROM guest_orders WHERE id=?", key) }
+    }
     @Test @Order(10) fun `同 IP 五次失敗後即使正確密碼也暫停登入`() {
         repeat(5) { login(secret="wrong-password") }
         assertTrue(login().headers().firstValue("location").orElse("").contains("error"))

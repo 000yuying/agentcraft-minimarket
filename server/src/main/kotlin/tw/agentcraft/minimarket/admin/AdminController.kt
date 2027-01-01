@@ -8,9 +8,11 @@ import org.springframework.security.web.csrf.CsrfToken
 import org.springframework.stereotype.Controller
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.server.ResponseStatusException
+import tw.agentcraft.minimarket.orders.OrderMissing
 import tw.agentcraft.minimarket.orders.OrderService
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.net.URLEncoder
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -126,47 +128,89 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
     }
 
     private val pageSize = 10
-    private fun table(request: HttpServletRequest, filtered: List<Summary>, all: List<Summary>, current: String?, requestedPage: Int): String {
+    private fun table(request: HttpServletRequest, filtered: List<Summary>, all: List<Summary>, current: String?, requestedPage: Int, search: String): String {
         val pages = maxOf(1, (filtered.size + pageSize - 1) / pageSize)
         val pageNo = requestedPage.coerceIn(1, pages)
         val rows = filtered.drop((pageNo - 1) * pageSize).take(pageSize)
-        fun link(target: Int) = "/admin?" + (current?.let { "status=$it&" } ?: "") + "page=$target"
+        fun href(status: String?, target: Int?) = "/admin" + listOfNotNull(status?.let { "status=$it" }, search.takeIf { it.isNotEmpty() }?.let { "q=" + URLEncoder.encode(it, Charsets.UTF_8) }, target?.let { "page=$it" })
+            .joinToString("&").let { if(it.isEmpty()) "" else "?$it" }
         val manager = request.isUserInRole("MANAGER")
         val formatter = DateTimeFormatter.ofPattern("MM/dd HH:mm").withZone(zone)
         val tabs = listOf(null to "全部", "NEW" to "新訂單", "PREPARING" to "備貨中", "COMPLETED" to "已完成").joinToString("") { (key, name) ->
-            "<a class=tab href='/admin${if(key == null) "" else "?status=$key"}' ${if(key == current) "aria-current=page" else ""}>$name <span class=num>${all.count { key == null || it.status == key }}</span></a>"
+            "<a class=tab href='${escape(href(key, null))}' ${if(key == current) "aria-current=page" else ""}>$name <span class=num>${all.count { key == null || it.status == key }}</span></a>"
         }
         val body = rows.joinToString("") {
             val next = when(it.status) { "NEW" -> "PREPARING"; "PREPARING" -> "COMPLETED"; else -> null }
-            val action = if(next == null) "<span class=muted>—</span>" else "<form method=post action='/admin/orders/${it.id}/status'>${csrf(request)}<input type=hidden name=status value='$next'>" +
-                (if(next == "PREPARING") "<button class='btn btn-primary btn-sm'>開始備貨</button>" else "<button class='btn btn-sm'>標記完成</button>") + "</form>"
-            "<tr><td class=c-id><span class=mono title='${it.id}'>${escape(it.number)}</span></td><td class='num c-time'>${formatter.format(it.time)}</td><td class='num right c-items'>${it.count}<span class=unit> 個品項</span></td><td class='num right c-amount'>${money(it.total)}</td><td class=c-status>${badge(it.status)}</td>" +
+            val action = if(next == null) "<span class=muted>—</span>" else if(next == "COMPLETED") "<a class='btn btn-sm' href='/admin/orders/${it.id}'>去揀貨</a>" else "<form method=post action='/admin/orders/${it.id}/status'>${csrf(request)}<input type=hidden name=status value='$next'>" +
+                "<button class='btn btn-primary btn-sm'>開始備貨</button></form>"
+            "<tr><td class=c-id><a class='mono order-link' href='/admin/orders/${it.id}' title='${it.id}'>${escape(it.number)}</a></td><td class='num c-time'>${formatter.format(it.time)}</td><td class='num right c-items'>${it.count}<span class=unit> 個品項</span></td><td class='num right c-amount'>${money(it.total)}</td><td class=c-status>${badge(it.status)}</td>" +
                 (if(manager) "<td class=c-action>$action</td>" else "") + "</tr>"
         }
-        val empty = if(rows.isEmpty()) "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>" else ""
+        val empty = if(rows.isNotEmpty()) "" else if(search.isNotEmpty()) "<p class=empty>找不到符合「${escape(search)}」的訂單。可輸入完整編號，或只輸入最後的流水號。</p>" else "<p class=empty>這個分類目前沒有訂單。顧客在購物頁下單後會出現在這裡。</p>"
+        val finder = "<form class=order-search method=get action=/admin role=search>${current?.let { "<input type=hidden name=status value='$it'>" } ?: ""}<input class=input type=search name=q value='${escape(search)}' maxlength=40 aria-label=搜尋訂單編號 placeholder=訂單編號，例如　018><button class='btn btn-sm'>${ic("search")}搜尋</button>${if(search.isEmpty()) "" else "<a class='btn btn-sm' href='${escape("/admin" + (current?.let { "?status=$it" } ?: ""))}'>清除</a>"}</form>"
         val from = if(filtered.isEmpty()) 0 else (pageNo - 1) * pageSize + 1
         val pager = "<nav class=pager aria-label=訂單分頁><span class='pager-info muted'>第 <span class=num>$pageNo</span> / <span class=num>$pages</span> 頁・顯示 <span class=num>$from–${(pageNo - 1) * pageSize + rows.size}</span> 筆，共 <span class=num>${filtered.size}</span> 筆</span><span class=pager-buttons>" +
-            (if(pageNo > 1) "<a class=btn href='${link(pageNo - 1)}'>上一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>上一頁</span>") +
-            (if(pageNo < pages) "<a class=btn href='${link(pageNo + 1)}'>下一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>下一頁</span>") + "</span></nav>"
-        return "<section class='card table-card' aria-label=訂單列表><div class=table-head><nav class=tabs aria-label=訂單狀態>$tabs</nav></div>" +
+            (if(pageNo > 1) "<a class=btn href='${escape(href(current, pageNo - 1))}'>上一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>上一頁</span>") +
+            (if(pageNo < pages) "<a class=btn href='${escape(href(current, pageNo + 1))}'>下一頁</a>" else "<span class='btn is-disabled' aria-disabled=true>下一頁</span>") + "</span></nav>"
+        return "<section class='card table-card' aria-label=訂單列表><div class=table-head><nav class=tabs aria-label=訂單狀態>$tabs</nav>$finder</div>" +
             "<div class=table-scroll><table class=orders-table><thead><tr><th>訂單</th><th>建立時間</th><th class=right>品項數</th><th class=right>金額</th><th>狀態</th>${if(manager) "<th>店長操作</th>" else ""}</tr></thead><tbody>$body</tbody></table>$empty</div>$pager</section>"
     }
 
-    private fun dashboard(request: HttpServletRequest, status: String?, page: Int): String {
+    /** 只輸入數字時比對流水號結尾，不比對編號裡的日期；識別碼至少要 8 碼，避免短數字誤中。 */
+    private fun matches(order: Summary, search: String) = when {
+        search.all { it.isDigit() } && search.length < 8 -> order.number.substringAfterLast('-').endsWith(search)
+        search.startsWith("MM", ignoreCase = true) -> order.number.startsWith(search, ignoreCase = true)
+        else -> order.number.removePrefix("MM-").startsWith(search) || (search.length >= 8 && order.id.toString().startsWith(search, ignoreCase = true))
+    }
+
+    private fun dashboard(request: HttpServletRequest, status: String?, page: Int, query: String?): String {
         if(status != null && status !in listOf("NEW", "PREPARING", "COMPLETED")) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
-        val all = summaries()
+        val search = query.orEmpty().trim().removePrefix("#").take(40)
+        val everything = summaries()
+        val all = if(search.isEmpty()) everything else everything.filter { matches(it, search) }
         val now = Instant.now()
         val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(zone).format(now)
-        val here = "/admin" + listOfNotNull(status?.let { "status=$it" }, if(page > 1) "page=$page" else null).joinToString("&").let { if(it.isEmpty()) "" else "?$it" }
-        val refresh = "<a class='btn refresh' href='$here' aria-label='重新整理，最後更新 $stamp'><span class=muted>最後更新</span> <span class=num>$stamp</span></a>"
-        return shell(request, "orders", "訂單", refresh, cards(all, now) + chart(all, now.atZone(zone).toLocalDate()) + table(request, all.filter { status == null || it.status == status }, all, status, page))
+        val here = "/admin" + listOfNotNull(status?.let { "status=$it" }, search.takeIf { it.isNotEmpty() }?.let { "q=" + URLEncoder.encode(it, Charsets.UTF_8) }, if(page > 1) "page=$page" else null).joinToString("&").let { if(it.isEmpty()) "" else "?$it" }
+        val refresh = "<a class='btn refresh' href='${escape(here)}' aria-label='重新整理，最後更新 $stamp'><span class=muted>最後更新</span> <span class=num>$stamp</span></a>"
+        return shell(request, "orders", "訂單", refresh, (if(search.isEmpty()) cards(all, now) + chart(all, now.atZone(zone).toLocalDate()) else "") +
+            table(request, all.filter { status == null || it.status == status }, all, status, page, search))
     }
 
     @GetMapping("/admin", produces=[MediaType.TEXT_HTML_VALUE]) @ResponseBody
-    fun admin(request: HttpServletRequest, @RequestParam(required=false) status: String?, @RequestParam(defaultValue="1") page: Int): String = dashboard(request, status, page)
+    fun admin(request: HttpServletRequest, @RequestParam(required=false) status: String?, @RequestParam(defaultValue="1") page: Int, @RequestParam(required=false) q: String?): String = dashboard(request, status, page, q)
 
     @GetMapping("/admin/orders", produces=[MediaType.TEXT_HTML_VALUE]) @ResponseBody
-    fun orderList(request: HttpServletRequest, @RequestParam(required=false) status: String?, @RequestParam(defaultValue="1") page: Int): String = dashboard(request, status, page)
+    fun orderList(request: HttpServletRequest, @RequestParam(required=false) status: String?, @RequestParam(defaultValue="1") page: Int, @RequestParam(required=false) q: String?): String = dashboard(request, status, page, q)
+
+    /** 訂單明細與揀貨清單。備貨中的訂單要逐項勾選，全部勾完才能標記完成。 */
+    @GetMapping("/admin/orders/{id}", produces=[MediaType.TEXT_HTML_VALUE]) @ResponseBody
+    fun orderDetail(request: HttpServletRequest, @PathVariable id: UUID, @RequestParam(required=false) notice: String?): String {
+        val order = try { orders.get(id) } catch(_: OrderMissing) { throw ResponseStatusException(HttpStatus.NOT_FOUND) }
+        val phone = jdbc.queryForObject("SELECT phone_last3 FROM guest_orders WHERE id=?", String::class.java, id)
+        val events = jdbc.query("SELECT status,occurred_at FROM order_status_events WHERE order_id=? ORDER BY occurred_at,id", { rs, _ -> rs.getString(1) to rs.getTimestamp(2).toInstant() }, id)
+        val images = orders.products().associate { it.id to it.illustration }
+        val formatter = DateTimeFormatter.ofPattern("MM/dd HH:mm").withZone(zone)
+        val manager = request.isUserInRole("MANAGER")
+        val picking = manager && order.status == "PREPARING"
+        val lines = order.lines.joinToString("") {
+            val image = images[it.productId]?.takeIf { path -> path.matches(Regex("/products/[a-z0-9-]+\\.webp")) }?.let { path -> "<span class=thumbnail><img src='$path' alt='' width=600 height=600></span>" } ?: "<span class=thumbnail aria-hidden=true>${ic("image-off", 20)}</span>"
+            val text = "$image<span class=pick-name>${escape(it.name)} <strong class=num>× ${it.quantity}</strong></span><span class='num pick-amount'>${money(it.subtotal)}</span>"
+            if(picking) "<li><label class=pick-row><input type=checkbox required form=pick-form data-pick='${it.productId}'>$text</label></li>" else "<li><div class=pick-row>$text</div></li>"
+        }
+        fun action(next: String, button: String, extra: String = "") = "<form method=post action='/admin/orders/$id/status' $extra>${csrf(request)}<input type=hidden name=status value='$next'><input type=hidden name=from value=detail>$button</form>"
+        val step = when {
+            !manager -> "<p class='muted small'>店員只能查看，由店長更新狀態。</p>"
+            order.status == "NEW" -> action("PREPARING", "<button class='btn btn-primary'>開始備貨</button>")
+            picking -> action("COMPLETED", "<button class='btn btn-primary' data-pick-submit>標記完成</button>", "id=pick-form") + "<p class='muted small'>逐項勾選後才能標記完成。勾選只記在這台裝置的瀏覽器。</p>"
+            else -> "<p class='muted small'>這筆訂單已完成。</p>"
+        }
+        val message = if(notice == "stale") "<p class='notice notice-danger' role=alert>訂單狀態剛才已被更新，這裡是最新內容。</p>" else ""
+        val history = events.joinToString("") { (value, time) -> "<li>${badge(value)}<span class='num muted'>${formatter.format(time)}</span></li>" }
+        return shell(request, "orders", "訂單 ${escape(order.orderNumber)}", "<a class=btn href=/admin>回訂單列表</a>", """$message
+        <div class=order-detail data-pick-order='$id'><section class='card pick-card' aria-labelledby=pick-title><div class=pick-head><h2 id=pick-title>${if(order.status == "COMPLETED") "商品明細" else "揀貨清單"}</h2><span class='num muted' data-pick-count>共 ${order.lines.size} 項</span></div><ul class=pick-list>$lines</ul><p class=pick-total><span>合計</span><strong class=num>${money(order.total)}</strong></p></section>
+        <section class='card order-info' aria-label=訂單資料><dl><dt>狀態</dt><dd>${badge(order.status)}</dd><dt>成立時間</dt><dd class=num>${formatter.format(order.createdAt)}</dd><dt>商品件數</dt><dd class=num>${order.lines.sumOf { it.quantity }} 件</dd><dt>手機末三碼</dt><dd class=num>${phone?.let { escape(it) } ?: "未提供"}</dd></dl>
+        <h2>處理紀錄</h2><ol class=order-history>$history</ol><div class=order-step>$step</div></section></div>${if(manager && order.status != "NEW") "<script type=module src=/admin-picking.js></script>" else ""}""")
+    }
 
     @GetMapping("/admin/products", produces=[MediaType.TEXT_HTML_VALUE]) @ResponseBody
     fun products(request: HttpServletRequest): String {
@@ -181,11 +225,16 @@ class AdminController(private val jdbc: JdbcTemplate, private val orders: OrderS
     }
 
     @PostMapping("/admin/orders/{id}/status")
-    fun advance(@PathVariable id: UUID, @RequestParam status: String): String {
+    fun advance(@PathVariable id: UUID, @RequestParam status: String, @RequestParam(required=false) from: String?): String {
+        val detail = from == "detail"
         val previous = when(status) { "PREPARING" -> "NEW"; "COMPLETED" -> "PREPARING"; else -> throw ResponseStatusException(HttpStatus.BAD_REQUEST) }
         // 比對目前狀態後原子更新，並行或重送表單亦無法跳級或倒退。
-        if(jdbc.update("UPDATE guest_orders SET status=? WHERE id=? AND status=?", status, id, previous) != 1) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
-        return "redirect:/admin"
+        if(jdbc.update("UPDATE guest_orders SET status=? WHERE id=? AND status=?", status, id, previous) != 1) {
+            // 明細頁：另一位店長可能剛更新，帶回最新內容而不是錯誤頁。
+            if(detail) return "redirect:/admin/orders/$id?notice=stale"
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        }
+        return if(detail) "redirect:/admin/orders/$id" else "redirect:/admin"
     }
 
     @PostMapping("/admin/stock")

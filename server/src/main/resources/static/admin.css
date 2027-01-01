@@ -129,3 +129,35 @@ td form{margin:0}
 .thumbnail .ui-icon{width:20px;height:20px}
 .notice-success,.field-error{display:flex;align-items:flex-start;gap:var(--ac-s2)}
 .notice-success .ui-icon,.field-error .ui-icon{margin-top:2px}
+
+/* 訂單搜尋與揀貨明細（MINI-S032） */
+.order-search{display:flex;align-items:center;gap:var(--ac-s2);margin:0 0 var(--ac-s2)}
+.order-search .input{width:220px;height:var(--ac-target)}
+.order-search .btn{white-space:nowrap}
+.order-link{display:inline-flex;align-items:center;min-height:var(--ac-target)}
+.order-detail{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--ac-s4);align-items:start}
+.pick-card,.order-info{padding:var(--ac-s4)}
+.order-detail h2{font-size:var(--ac-f18)}
+.pick-head,.pick-total{display:flex;justify-content:space-between;align-items:center;gap:var(--ac-s3)}
+.pick-total{padding-top:var(--ac-s3)}
+.pick-list,.order-history{list-style:none;margin:var(--ac-s3) 0 0;padding:0}
+.pick-list li{border-top:var(--ac-line) solid var(--ac-border-soft)}
+.pick-row{display:flex;align-items:center;gap:var(--ac-s3);min-height:calc(var(--ac-s12) + var(--ac-s4));padding:var(--ac-s2) 0}
+label.pick-row{cursor:pointer}
+.pick-row input{width:28px;height:28px;margin:0 var(--ac-s2);accent-color:var(--ac-brand);flex:none}
+.pick-row:has(:checked) .pick-name{color:var(--ac-muted);text-decoration:line-through}
+.pick-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.pick-row .thumbnail{flex:none}
+.order-info{display:grid;gap:var(--ac-s4)}
+.order-info dl{display:grid;grid-template-columns:auto 1fr;gap:var(--ac-s3);margin:0}
+.order-info dt{color:var(--ac-muted)}.order-info dd{margin:0;text-align:right}
+.order-history{display:grid;gap:var(--ac-s2);margin:0}
+.order-history li{display:flex;justify-content:space-between;align-items:center}
+.order-step{display:grid;gap:var(--ac-s2)}.order-step form{margin:0}.order-step .btn{width:100%;min-height:48px}
+@media(width < 1024px){.order-detail{grid-template-columns:minmax(0,1fr)}}
+@media(width < 640px){
+ /* 內容較短時不撐高上方導覽列。 */
+ .admin-layout{grid-template-rows:auto minmax(0,1fr)}
+ .order-search{width:100%}.order-search .input{flex:1;width:auto;min-width:0}
+ .order-step form{position:sticky;bottom:0}
+}
