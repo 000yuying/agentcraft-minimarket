@@ -31,7 +31,7 @@ try {
   await page.route('**/api/demo',route=>route.fulfill({json:{enabled:false}}));
   await page.route('**/api/products',route=>route.fulfill(failure?{status:503,json:{error:'測試連線失敗'}}:{json:products}));
   await page.route('**/api/cart/quote',route=>{const lines=route.request().postDataJSON().lines.map(l=>({...l,subtotal:100*l.quantity}));return route.fulfill({json:{lines,total:100}});});
-  await page.route('**/api/orders',route=>route.fulfill({json:{id:'12345678-1234-1234-1234-123456789abc',status:'NEW',createdAt:'2026-12-22T00:00:00Z',lines:[{productId:1,name:'測試烏龍茶',quantity:1,subtotal:100}],total:100}}));
+  await page.route('**/api/orders',route=>route.fulfill({json:{id:'12345678-1234-1234-1234-123456789abc',orderNumber:'MM-20261222-001',status:'NEW',createdAt:'2026-12-22T00:00:00Z',lines:[{productId:1,name:'測試烏龍茶',quantity:1,subtotal:100}],total:100}}));
   return {page,errors};
  };
  // 關於頁上的三個「回去逛」按鈕都要回到商品區，焦點落在看得見的標題。
@@ -53,7 +53,7 @@ try {
   await atProducts(page,'繼續逛逛');
   await goAbout(page);await page.locator('#open-cart').click();
   await page.waitForFunction(()=>!document.getElementById('checkout').disabled);
-  await page.locator('#checkout').click();await page.getByRole('button',{name:'繼續選購'}).click();
+  await page.locator('#phone-last3').fill('328');await page.locator('#checkout').click();await page.getByRole('button',{name:'繼續選購'}).click();
   await atProducts(page,'繼續選購');
   await goAbout(page);await page.getByRole('link',{name:'回商品列表',exact:true}).click();await atProducts(page,'回商品列表');
   assert.deepEqual(errors,[]);await page.close();

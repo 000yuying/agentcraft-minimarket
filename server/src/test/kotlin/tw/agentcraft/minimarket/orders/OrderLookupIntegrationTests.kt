@@ -70,6 +70,33 @@ class OrderLookupIntegrationTests : OrderLookupBase() {
         assertEquals(1, numbers.map { it.substring(3, 11) }.toSet().size)
     }
 
+    private fun place(key: UUID, body: String): HttpResponse<String> =
+        HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/orders")).header("Content-Type", "application/json")
+            .header("Idempotency-Key", key.toString()).POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString())
+
+    @Test fun `下單留末三碼後可用編號查單，重送不同末三碼會被擋下`() {
+        val key = UUID.randomUUID()
+        fun body(last3: String) = """{"lines":[{"productId":92001,"quantity":1}],"phoneLast3":$last3}"""
+        val created = place(key, body("\"$phone\""))
+        assertEquals(201, created.statusCode())
+        val number = mapper.readTree(created.body()).path("orderNumber").asString()
+        assertEquals(200, lookup(number, phone).statusCode())
+        assertEquals(404, lookup(number, "999").statusCode())
+        assertEquals(number, mapper.readTree(place(key, body("\"$phone\"")).body()).path("orderNumber").asString())
+        assertEquals(409, place(key, body("\"999\"")).statusCode())
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM guest_orders", Int::class.java))
+        assertEquals(2, jdbc.queryForObject("SELECT stock FROM products WHERE id=92001", Int::class.java))
+    }
+
+    @Test fun `末三碼可不填，格式不對則不建單不扣庫存`() {
+        val lines = """"lines":[{"productId":92001,"quantity":1}]"""
+        for (bad in listOf("", "12", "0912345678", "12a", "１２３")) assertEquals(400, place(UUID.randomUUID(), """{$lines,"phoneLast3":"$bad"}""").statusCode(), bad)
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM guest_orders", Int::class.java))
+        assertEquals(3, jdbc.queryForObject("SELECT stock FROM products WHERE id=92001", Int::class.java))
+        assertEquals(201, place(UUID.randomUUID(), """{$lines}""").statusCode())
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM guest_orders WHERE phone_last3 IS NULL", Int::class.java))
+    }
+
     @Test fun `編號與末三碼正確時回狀態進度與品項且不含個資`() {
         val (_, number) = order()
         val response = lookup(number.lowercase(), " $phone ")
