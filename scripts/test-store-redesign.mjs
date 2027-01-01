@@ -1,4 +1,5 @@
 import {icon} from '../server/src/main/resources/static/icons/icon.js';
+import {activeFilters, filterProducts, noFilters, readFilters, writeFilters} from '../server/src/main/resources/static/catalog-filter.js';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
@@ -26,4 +27,29 @@ test('金額緊接錢號，保留千分位與小數',()=>{
  assert.equal(run('money(380)'), '$380');
  assert.equal(run('money(1234.5)'), '$1,234.5');
  assert.equal(run('money(0)'), '$0');
+});
+
+const shelf=[{name:'高山烏龍茶包',category:'茶葉',unitPrice:120,stock:9},{name:'東方美人茶',category:'茶葉',unitPrice:260,stock:0},{name:'咖啡豆',category:'咖啡',unitPrice:500,stock:2},{name:'濾掛咖啡',category:'咖啡',unitPrice:200,stock:5}];
+const names=(filters={},rest={})=>filterProducts(shelf,{category:'全部',q:'',...rest,filters:{...noFilters(),...filters}}).map(p=>p.name);
+test('價格、現貨與分類可合併篩選，邊界價格兩邊都包含',()=>{
+ assert.deepEqual(names({price:'0-200'}),['高山烏龍茶包','濾掛咖啡']);
+ assert.deepEqual(names({price:'200-500'}),['東方美人茶','咖啡豆','濾掛咖啡']);
+ assert.deepEqual(names({price:'500-'}),['咖啡豆']);
+ assert.deepEqual(names({stock:true},{category:'茶葉'}),['高山烏龍茶包']);
+ assert.deepEqual(names({},{q:' 咖啡 '}),['咖啡豆','濾掛咖啡']);
+});
+test('排序不改動原本的商品順序',()=>{
+ assert.deepEqual(names({sort:'price_desc'}),['咖啡豆','東方美人茶','濾掛咖啡','高山烏龍茶包']);
+ assert.equal(names({sort:'price_asc'})[0],'高山烏龍茶包');assert.equal(shelf[0].name,'高山烏龍茶包');assert.equal(shelf[2].name,'咖啡豆');
+});
+test('條件寫入網址後可還原，保留其他參數並忽略不認得的值',()=>{
+ const state={category:'茶葉',q:'烏龍 & 茶',filters:{price:'200-500',stock:true,sort:'price_asc'}};
+ const search=writeFilters('?from=line',state);
+ assert.match(search,/from=line/);assert.deepEqual(readFilters(search),state);
+ assert.equal(writeFilters(search.replace('from=line&',''),{category:'全部',q:'',filters:noFilters()}),'');
+ assert.deepEqual(readFilters('?price=abc&sort=x&stock=yes'),{category:'全部',q:'',filters:noFilters()});
+});
+test('已套用條件只列出真的有套用的項目',()=>{
+ assert.deepEqual(activeFilters({q:'',filters:{...noFilters(),sort:'price_asc'}}),[]);
+ assert.deepEqual(activeFilters({q:'茶',filters:{price:'500-',stock:true,sort:''}}).map(x=>x.key),['q','price','stock']);
 });
